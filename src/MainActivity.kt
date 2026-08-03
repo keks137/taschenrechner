@@ -201,6 +201,7 @@ class MainActivity : Activity() {
 				setTextColor(theme.resDisplay.text)
 				gravity = Gravity.END or Gravity.CENTER_VERTICAL
 				setPadding(dp(16), dp(8), dp(16), dp(32))
+				setTextIsSelectable(true)
 			}
 
 		val pad = buildButtonGrid { handleCalcInput(it) }
