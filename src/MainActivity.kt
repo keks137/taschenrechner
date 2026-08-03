@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.GridLayout
@@ -169,6 +170,12 @@ class MainActivity : Activity() {
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
+		window.apply {
+			addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+			clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION)
+			navigationBarColor = Color.BLACK
+			navigationBarDividerColor = Color.BLACK
+		}
 
 
 		state = CalcState()
