@@ -13,8 +13,9 @@ import android.widget.GridLayout
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
-import java.math.BigDecimal
 import java.math.RoundingMode
+import calculator2.UnifiedReal
+import creals.CR
 
 data class ThemeColors(
 	val col: Int,
@@ -489,7 +490,7 @@ class MainActivity : Activity() {
 
 		val result = evaluate()
 		if (result != null) {
-			state.strResult = result.stripTrailingZeros().toPlainString()
+			state.strResult = result.toStringTruncated(10)
 		} else if (!state.allowFallback) {
 			// Strict mode: show error when = was pressed
 			state.strResult = "?"
@@ -501,7 +502,7 @@ class MainActivity : Activity() {
 
 	private fun consume() = state.tokens.getOrNull(state.tpos++)
 
-	private fun addSub(): BigDecimal? {
+	private fun addSub(): UnifiedReal? {
 		var left = mulDiv() ?: return null
 		while (true) {
 			when (peek()) {
@@ -525,7 +526,7 @@ class MainActivity : Activity() {
 		return left
 	}
 
-	private fun mulDiv(): BigDecimal? {
+	private fun mulDiv(): UnifiedReal? {
 		var left = unaryOrParen() ?: return null
 
 		while (true) {
@@ -539,8 +540,8 @@ class MainActivity : Activity() {
 				BK.DIV -> {
 					consume()
 					val right = unaryOrParen() ?: return null
-					if (right == BigDecimal.ZERO) return null
-					left = left.divide(right, 10, RoundingMode.HALF_UP)
+					if (right == UnifiedReal.ZERO) return null
+					left = left.divide(right)
 				}
 
 				BK.LPAR, in DIGIT_TOKENS -> {
@@ -556,7 +557,7 @@ class MainActivity : Activity() {
 		return left
 	}
 
-	private fun unaryOrParen(): BigDecimal? {
+	private fun unaryOrParen(): UnifiedReal? {
 		if (peek() == BK.SUB) {
 			consume()
 			val inner = unaryOrParen() ?: return null
@@ -565,7 +566,7 @@ class MainActivity : Activity() {
 		return parenOrNumber()
 	}
 
-	private fun parenOrNumber(): BigDecimal? {
+	private fun parenOrNumber(): UnifiedReal? {
 		return when (peek()) {
 			BK.LPAR -> {
 				consume()
@@ -619,7 +620,7 @@ class MainActivity : Activity() {
 			else -> null
 		}
 
-	private fun number(): BigDecimal? {
+	private fun number(): UnifiedReal? {
 		val sb = StringBuilder()
 		var hasDot = false
 
@@ -644,10 +645,11 @@ class MainActivity : Activity() {
 		}
 
 		if (sb.isEmpty() || sb.toString() == ".") return null
-		return sb.toString().toBigDecimalOrNull()
+		val cr = CR.valueOf(sb.toString(), 10)
+		val ur = UnifiedReal(cr)
+		return ur
 	}
-
-	private fun evaluate(): BigDecimal? {
+	private fun evaluate(): UnifiedReal? {
 		var tokens = state.tokens
 
 		val result = addSub()
@@ -655,6 +657,5 @@ class MainActivity : Activity() {
 		if (state.tpos != tokens.size) return null
 		return result
 	}
-
-	private fun dp(px: Int): Int = (px * resources.displayMetrics.density).toInt()
+	fun dp(px: Int): Int = (px * resources.displayMetrics.density).toInt()
 }
