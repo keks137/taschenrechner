@@ -540,7 +540,7 @@ class MainActivity : Activity() {
 				BK.DIV -> {
 					consume()
 					val right = unaryOrParen() ?: return null
-					if (right == UnifiedReal.ZERO) return null
+					if (right.definitelyZero()) return null
 					left = left.divide(right)
 				}
 
