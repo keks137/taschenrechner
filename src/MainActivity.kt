@@ -21,7 +21,6 @@ data class ThemeColors(
 	val col: Int,
 	val text: Int,
 )
-
 data class Theme(
 	val background: ThemeColors,
 	val inDisplay: ThemeColors,
@@ -30,7 +29,6 @@ data class Theme(
 	val butOperator: ThemeColors,
 	val butAction: ThemeColors,
 )
-
 enum class BK {
 	NONE,
 	NUM_0,
@@ -160,13 +158,13 @@ val BUTTON_LAYOUT =
 	)
 
 class MainActivity : Activity() {
-	private val scale = 10
+	val scale = 10
 
-	private var state = CalcState()
-	private val theme = CWELT_THEME
+	var state = CalcState()
+	val theme = CWELT_THEME
 
-	private lateinit var calc: CalcViews
-	private lateinit var convert: ConvertViews
+	lateinit var calc: CalcViews
+	lateinit var convert: ConvertViews
 
 
 	override fun onCreate(savedInstanceState: Bundle?) {
@@ -192,7 +190,7 @@ class MainActivity : Activity() {
 		setContentView(root)
 	}
 
-	private fun buildCalcScreen(): CalcViews {
+	fun buildCalcScreen(): CalcViews {
 		val input =
 			TextView(this).apply {
 				text = ""
@@ -239,7 +237,7 @@ class MainActivity : Activity() {
 		return CalcViews(root, input, result, pad)
 	}
 
-	private fun buildConvertScreen(): ConvertViews {
+	fun buildConvertScreen(): ConvertViews {
 		val input =
 			TextView(this).apply {
 				text = "0"
@@ -317,7 +315,7 @@ class MainActivity : Activity() {
 		return ConvertViews(root, input, result, pad, fromUnit, toUnit, convertButton)
 	}
 
-	private fun modeToggle(onClick: () -> Unit): Button =
+	fun modeToggle(onClick: () -> Unit): Button =
 		Button(this).apply {
 			text = "⇄"
 			textSize = 20f
@@ -328,7 +326,7 @@ class MainActivity : Activity() {
 			setOnClickListener { onClick() }
 		}
 
-	private fun buildButtonGrid(onClick: (BK) -> Unit): GridLayout =
+	fun buildButtonGrid(onClick: (BK) -> Unit): GridLayout =
 		GridLayout(this).apply {
 			rowCount = 4
 			columnCount = 5
@@ -338,7 +336,7 @@ class MainActivity : Activity() {
 			}
 		}
 
-	private fun makeButton(
+	fun makeButton(
 		bkind: BK,
 		onClick: (BK) -> Unit,
 	): Button {
@@ -368,7 +366,7 @@ class MainActivity : Activity() {
 		}
 	}
 
-	private fun switchMode(newMode: Mode) {
+	fun switchMode(newMode: Mode) {
 		state.mode = newMode
 		calc.root.visibility = if (newMode == Mode.CALC) View.VISIBLE else View.GONE
 		convert.root.visibility = if (newMode == Mode.CONVERT) View.VISIBLE else View.GONE
@@ -378,7 +376,7 @@ class MainActivity : Activity() {
 		}
 	}
 
-	private fun handleCalcInput(bkind: BK) {
+	fun handleCalcInput(bkind: BK) {
 		state.allowFallback = true
 		when (bkind) {
 			BK.CLEAR -> state.tokens.clear()
@@ -391,7 +389,7 @@ class MainActivity : Activity() {
 		calc.res.text = state.strResult.ifEmpty { "0" }
 	}
 
-	private fun handleConvertInput(bkind: BK) {
+	fun handleConvertInput(bkind: BK) {
 		val current = convert.inp.text.toString()
 		when (bkind) {
 			BK.CLEAR -> {
@@ -415,13 +413,13 @@ class MainActivity : Activity() {
 		}
 	}
 
-	private fun doConversion() {
+	fun doConversion() {
 		// TODO: implement conversion logic
 	}
 
-	private fun tokensToString(tokens: List<BK>): String = tokens.joinToString("") { buttonStr(it) }
+	fun tokensToString(tokens: List<BK>): String = tokens.joinToString("") { buttonStr(it) }
 
-	private fun buttonStr(buttonKind: BK): String =
+	fun buttonStr(buttonKind: BK): String =
 		when (buttonKind) {
 			BK.EQ -> "="
 			BK.BS -> "<-"
@@ -446,12 +444,12 @@ class MainActivity : Activity() {
 			BK.NONE -> "unknown"
 		}
 
-	private fun updateCalcDisplays() {
+	fun updateCalcDisplays() {
 		calc.inp.text = tokensToString(state.tokens)
 		calc.res.text = state.strResult.ifEmpty { "0" }
 	}
 
-	private fun handleInput(bkind: BK) {
+	fun handleInput(bkind: BK) {
 		state.allowFallback = true
 		when (bkind) {
 			BK.CLEAR -> {
@@ -482,27 +480,31 @@ class MainActivity : Activity() {
 		updateCalcDisplays()
 	}
 
-	private fun calculate() {
+	fun calculate() {
 		if (state.tokens.isEmpty()) {
 			state.strResult = ""
 			return
 		}
 
-		val result = evaluate()
-		if (result != null) {
-			state.strResult = result.toStringTruncated(10)
-		} else if (!state.allowFallback) {
-			// Strict mode: show error when = was pressed
+		try {
+			val result = evaluate()
+			if (result != null) {
+				state.strResult = result.toStringTruncated(10)
+			} else if (!state.allowFallback) {
+				// Strict mode: show error when = was pressed
+				state.strResult = "?"
+			}
+		} catch (e: RuntimeException) {
 			state.strResult = "?"
 		}
 		state.tpos = 0
 	}
 
-	private fun peek() = state.tokens.getOrNull(state.tpos)
+	fun peek() = state.tokens.getOrNull(state.tpos)
 
-	private fun consume() = state.tokens.getOrNull(state.tpos++)
+	fun consume() = state.tokens.getOrNull(state.tpos++)
 
-	private fun addSub(): UnifiedReal? {
+	fun addSub(): UnifiedReal? {
 		var left = mulDiv() ?: return null
 		while (true) {
 			when (peek()) {
@@ -526,7 +528,7 @@ class MainActivity : Activity() {
 		return left
 	}
 
-	private fun mulDiv(): UnifiedReal? {
+	fun mulDiv(): UnifiedReal? {
 		var left = unaryOrParen() ?: return null
 
 		while (true) {
@@ -557,7 +559,7 @@ class MainActivity : Activity() {
 		return left
 	}
 
-	private fun unaryOrParen(): UnifiedReal? {
+	fun unaryOrParen(): UnifiedReal? {
 		if (peek() == BK.SUB) {
 			consume()
 			val inner = unaryOrParen() ?: return null
@@ -566,7 +568,7 @@ class MainActivity : Activity() {
 		return parenOrNumber()
 	}
 
-	private fun parenOrNumber(): UnifiedReal? {
+	fun parenOrNumber(): UnifiedReal? {
 		return when (peek()) {
 			BK.LPAR -> {
 				consume()
@@ -591,7 +593,7 @@ class MainActivity : Activity() {
 		}
 	}
 
-	private val DIGIT_TOKENS =
+	val DIGIT_TOKENS =
 		setOf(
 			BK.NUM_0,
 			BK.NUM_1,
@@ -605,7 +607,7 @@ class MainActivity : Activity() {
 			BK.NUM_9,
 		)
 
-	private fun BK.toDigit(): Char? =
+	fun BK.toDigit(): Char? =
 		when (this) {
 			BK.NUM_0 -> '0'
 			BK.NUM_1 -> '1'
@@ -620,7 +622,7 @@ class MainActivity : Activity() {
 			else -> null
 		}
 
-	private fun number(): UnifiedReal? {
+	fun number(): UnifiedReal? {
 		val sb = StringBuilder()
 		var hasDot = false
 
@@ -649,7 +651,7 @@ class MainActivity : Activity() {
 		val ur = UnifiedReal(cr)
 		return ur
 	}
-	private fun evaluate(): UnifiedReal? {
+	fun evaluate(): UnifiedReal? {
 		var tokens = state.tokens
 
 		val result = addSub()
