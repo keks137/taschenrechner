@@ -49,8 +49,9 @@ class Theme {
 		ThemeColors inDisplay,
 		ThemeColors resDisplay,
 		ThemeColors butNumber,
-		ThemeColors butOperator,
-		ThemeColors butAction) {
+		ThemeColors butAction,
+		ThemeColors butOperator
+		) {
 		this.background = background;
 		this.inDisplay = inDisplay;
 		this.resDisplay = resDisplay;
@@ -154,10 +155,8 @@ class ConvertViews {
 enum Mode {CALC, CONVERT}
 
 
-class MainActivity extends Activity {
+public class MainActivity extends Activity {
 	static Theme CWELT_THEME = new Theme(new ThemeColors(Color.parseColor("#000000"), Color.parseColor("#FEED01")), new ThemeColors(Color.parseColor("#000000"), Color.parseColor("#FEED01")), new ThemeColors(Color.parseColor("#000000"), Color.parseColor("#FEED01")), new ThemeColors(Color.parseColor("#FEED01"), Color.parseColor("#000000")), new ThemeColors(Color.parseColor("#5F5F5F"), Color.parseColor("#FEED01")), new ThemeColors(Color.parseColor("#DBDBDB"), Color.parseColor("#000000")));
-
-
 	static BK[] BUTTON_LAYOUT = {BK.NUM_7, BK.NUM_8, BK.NUM_9, BK.ADD, BK.SUB, BK.NUM_4, BK.NUM_5, BK.NUM_6, BK.MUL, BK.DIV,
 		BK.NUM_1,
 		BK.NUM_2,
@@ -171,12 +170,10 @@ class MainActivity extends Activity {
 		BK.EQ,
 	};
 	int scale = 10;
-
 	CalcState state = new CalcState();
 	Theme theme = CWELT_THEME;
 	CalcViews calc;
 	ConvertViews convert;
-
 
 	@Override
 	protected void onCreate(Bundle savedInstanceState) {
