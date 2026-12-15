@@ -84,6 +84,7 @@ enum BK {
 	CLEAR,
 	LPAR,
 	RPAR,
+	SHIFT,
 }
 
 enum UIKind {
@@ -157,7 +158,22 @@ enum Mode {CALC, CONVERT}
 
 public class MainActivity extends Activity {
 	static Theme CWELT_THEME = new Theme(new ThemeColors(Color.parseColor("#000000"), Color.parseColor("#FEED01")), new ThemeColors(Color.parseColor("#000000"), Color.parseColor("#FEED01")), new ThemeColors(Color.parseColor("#000000"), Color.parseColor("#FEED01")), new ThemeColors(Color.parseColor("#FEED01"), Color.parseColor("#000000")), new ThemeColors(Color.parseColor("#5F5F5F"), Color.parseColor("#FEED01")), new ThemeColors(Color.parseColor("#DBDBDB"), Color.parseColor("#000000")));
-	static BK[] BUTTON_LAYOUT = {BK.NUM_7, BK.NUM_8, BK.NUM_9, BK.ADD, BK.SUB, BK.NUM_4, BK.NUM_5, BK.NUM_6, BK.MUL, BK.DIV,
+	static BK[] BUTTON_LAYOUT = {
+		BK.SHIFT,
+		BK.NONE,
+		BK.NONE,
+		BK.NONE,
+		BK.NONE,
+		BK.NUM_7,
+		BK.NUM_8,
+		BK.NUM_9,
+		BK.ADD,
+		BK.SUB,
+		BK.NUM_4,
+		BK.NUM_5,
+		BK.NUM_6,
+		BK.MUL,
+		BK.DIV,
 		BK.NUM_1,
 		BK.NUM_2,
 		BK.NUM_3,
@@ -334,7 +350,7 @@ public class MainActivity extends Activity {
 
 	GridLayout buildButtonGrid(BKClickListener onClick) {
 		GridLayout grid = new GridLayout(this);
-		grid.setRowCount(4);
+		grid.setRowCount(5);
 		grid.setColumnCount(5);
 
 		for (BK bkind : BUTTON_LAYOUT) {
@@ -348,16 +364,43 @@ public class MainActivity extends Activity {
 		int bgColor;
 		int textColor;
 
-		if (bkind == BK.EQ || bkind == BK.CLEAR || bkind == BK.BS) {
+		boolean exhaust = switch (bkind) {
+		case EQ, CLEAR, BS, SHIFT ->{
 			bgColor = theme.butAction.col;
 			textColor = theme.butAction.text;
-		} else if (DIGIT_TOKENS.contains(bkind)) {
+			yield true;
+		}
+		case NUM_0,
+		     NUM_1,
+		     NUM_2,
+		     NUM_3,
+		     NUM_4,
+		     NUM_5,
+		     NUM_6,
+		     NUM_7,
+		     NUM_8,
+		     NUM_9 ->{
 			bgColor = theme.butNumber.col;
 			textColor = theme.butNumber.text;
-		} else {
+			yield true;
+		}
+		case NONE ->{
+			bgColor = theme.background.col;
+			textColor = theme.background.col;
+			yield true;
+		}
+		case ADD,
+		     SUB,
+		     MUL,
+		     DIV,
+		     DOT,
+		     LPAR,
+		     RPAR ->{
 			bgColor = theme.butOperator.col;
 			textColor = theme.butOperator.text;
+			yield true;
 		}
+		};
 
 		Button button = new Button(this);
 		button.setText(buttonStr(bkind));
@@ -402,26 +445,47 @@ public class MainActivity extends Activity {
 
 	void handleCalcInput(BK bkind) {
 		state.allowFallback = true;
-
-		switch (bkind) {
-		case CLEAR:
+		boolean exhaust = switch (bkind) {
+		case CLEAR ->{
 			state.tokens.clear();
-			break;
-
-		case EQ:
+			yield true;
+		}
+		case EQ ->{
 			state.allowFallback = false;
-			break;
-
-		case BS:
+			yield true;
+		}
+		case BS ->{
 			if (!state.tokens.isEmpty()) {
 				state.tokens.remove(state.tokens.size() - 1);
 			}
-			break;
-
-		default:
-			state.tokens.add(bkind);
-			break;
+			yield true;
 		}
+		case SHIFT ->{
+			// TODO:
+			yield true;
+		}
+		case NONE,
+		     NUM_0,
+		     NUM_1,
+		     NUM_2,
+		     NUM_3,
+		     NUM_4,
+		     NUM_5,
+		     NUM_6,
+		     NUM_7,
+		     NUM_8,
+		     NUM_9,
+		     ADD,
+		     SUB,
+		     MUL,
+		     DIV,
+		     DOT,
+		     LPAR,
+		     RPAR ->{
+				state.tokens.add(bkind);
+				yield true;
+		}
+		};
 
 		calculate();
 
@@ -434,12 +498,12 @@ public class MainActivity extends Activity {
 	void handleConvertInput(BK bkind) {
 		String current = convert.inp.getText().toString();
 
-		switch (bkind) {
-		case CLEAR:
+		boolean exhaust = switch (bkind) {
+		case CLEAR ->{
 			convert.inp.setText("0");
-			break;
-
-		case BS:
+			yield true;
+		}
+		case BS ->{
 			String shortened = current.isEmpty()
 				? "0"
 				: current.substring(0, current.length() - 1);
@@ -447,15 +511,19 @@ public class MainActivity extends Activity {
 			convert.inp.setText(
 				shortened.isEmpty() ? "0" : shortened
 			);
-			break;
-
-		case DOT:
+			yield true;
+		}
+		case DOT ->{
 			if (!current.contains(".")) {
 				convert.inp.setText(current + ".");
 			}
-			break;
-
-		default:
+			yield true;
+		}
+		case SHIFT ->{
+			// TODO:
+			yield true;
+		}
+		case NONE, NUM_0, NUM_1, NUM_2, NUM_3, NUM_4, NUM_5, NUM_6, NUM_7, NUM_8, NUM_9, ADD, SUB, MUL, DIV, EQ, LPAR, RPAR->{
 			if (DIGIT_TOKENS.contains(bkind)) {
 				String digit = buttonStr(bkind);
 
@@ -463,8 +531,9 @@ public class MainActivity extends Activity {
 					current.equals("0") ? digit : current + digit
 				);
 			}
-			break;
+			yield true;
 		}
+		};
 	}
 
 	void doConversion() {
@@ -482,52 +551,53 @@ public class MainActivity extends Activity {
 	}
 
 	String buttonStr(BK buttonKind) {
-		switch (buttonKind) {
-		case EQ:
-			return "=";
-		case BS:
-			return "<-";
-		case ADD:
-			return "+";
-		case SUB:
-			return "-";
-		case MUL:
-			return "*";
-		case DIV:
-			return "/";
-		case DOT:
-			return ".";
-		case CLEAR:
-			return "C";
-		case NUM_0:
-			return "0";
-		case NUM_1:
-			return "1";
-		case NUM_2:
-			return "2";
-		case NUM_3:
-			return "3";
-		case NUM_4:
-			return "4";
-		case NUM_5:
-			return "5";
-		case NUM_6:
-			return "6";
-		case NUM_7:
-			return "7";
-		case NUM_8:
-			return "8";
-		case NUM_9:
-			return "9";
-		case LPAR:
-			return "(";
-		case RPAR:
-			return ")";
-		case NONE:
-			return "unknown";
-		default:
-			return "unknown";
-		}
+		String ret = switch (buttonKind) {
+		case EQ ->
+			"=";
+		case BS ->
+			"<-";
+		case ADD ->
+			"+";
+		case SUB ->
+			"-";
+		case MUL ->
+			"*";
+		case DIV ->
+			"/";
+		case DOT ->
+			".";
+		case CLEAR ->
+			"C";
+		case NUM_0 ->
+			"0";
+		case NUM_1 ->
+			"1";
+		case NUM_2 ->
+			"2";
+		case NUM_3 ->
+			"3";
+		case NUM_4 ->
+			"4";
+		case NUM_5 ->
+			"5";
+		case NUM_6 ->
+			"6";
+		case NUM_7 ->
+			"7";
+		case NUM_8 ->
+			"8";
+		case NUM_9 ->
+			"9";
+		case LPAR ->
+			"(";
+		case RPAR ->
+			")";
+		case SHIFT ->
+			"S";
+		case NONE ->
+			"unknown";
+		};
+		return ret;
 	}
 
 	void updateCalcDisplays() {
@@ -540,25 +610,44 @@ public class MainActivity extends Activity {
 	void handleInput(BK bkind) {
 		state.allowFallback = true;
 
-		switch (bkind) {
-		case CLEAR:
+		boolean exhaust = switch (bkind) {
+		case CLEAR ->{
 			state.tokens.clear();
-			break;
-
-		case EQ:
+			yield true;
+		}
+		case EQ ->{
 			state.allowFallback = false;
-			break;
-
-		case BS:
+			yield true;
+		}
+		case BS ->{
 			if (!state.tokens.isEmpty()) {
 				state.tokens.remove(state.tokens.size() - 1);
 			}
-			break;
-
-		default:
-			state.tokens.add(bkind);
-			break;
+			yield true;
 		}
+		case NONE,
+		     NUM_0,
+		     NUM_1,
+		     NUM_2,
+		     NUM_3,
+		     NUM_4,
+		     NUM_5,
+		     NUM_6,
+		     NUM_7,
+		     NUM_8,
+		     NUM_9,
+		     ADD,
+		     SUB,
+		     MUL,
+		     DIV,
+		     DOT,
+		     LPAR,
+		     RPAR,
+		     SHIFT ->{
+			state.tokens.add(bkind);
+			yield true;
+		}
+		};
 
 		calculate();
 		updateCalcDisplays();
@@ -716,30 +805,31 @@ public class MainActivity extends Activity {
 	));
 
 	Character toDigit(BK button) {
-		switch (button) {
-		case NUM_0:
-			return '0';
-		case NUM_1:
-			return '1';
-		case NUM_2:
-			return '2';
-		case NUM_3:
-			return '3';
-		case NUM_4:
-			return '4';
-		case NUM_5:
-			return '5';
-		case NUM_6:
-			return '6';
-		case NUM_7:
-			return '7';
-		case NUM_8:
-			return '8';
-		case NUM_9:
-			return '9';
-		default:
-			return null;
-		}
+		Character ret = switch (button) {
+		case NUM_0 ->
+			'0';
+		case NUM_1 ->
+			'1';
+		case NUM_2 ->
+			'2';
+		case NUM_3 ->
+			'3';
+		case NUM_4 ->
+			'4';
+		case NUM_5 ->
+			'5';
+		case NUM_6 ->
+			'6';
+		case NUM_7 ->
+			'7';
+		case NUM_8 ->
+			'8';
+		case NUM_9 ->
+			'9';
+		case NONE, ADD, SUB, MUL, BS, DIV, DOT, EQ, CLEAR, LPAR, RPAR, SHIFT -> 
+			'?';
+		};
+		return ret;
 	}
 
 	UnifiedReal number() {

@@ -3,4 +3,5 @@ compiled_res/
 **.apk
 classes/
 dex/
-
+app.apk.idsig
+classes.jar
