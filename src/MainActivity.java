@@ -102,16 +102,17 @@ class CalcState {
 	List<BK> tokens = new ArrayList<>();
 	int tpos = 0;
 	boolean allowFallback = false;
+	boolean shifted = false;
 }
 
 class CalcViews {
-	View root;
+	LinearLayout root;
 	TextView inp;
 	TextView res;
 	GridLayout pad;
 
 	CalcViews(
-		View root,
+		LinearLayout root,
 		TextView inp,
 		TextView res,
 		GridLayout pad
@@ -126,7 +127,7 @@ class CalcViews {
 }
 
 class ConvertViews {
-	View root;
+	LinearLayout root;
 	TextView inp;
 	TextView res;
 	GridLayout pad;
@@ -135,7 +136,7 @@ class ConvertViews {
 	Button convertButton;
 
 	ConvertViews(
-		View root,
+		LinearLayout root,
 		TextView inp,
 		TextView res,
 		GridLayout pad,
@@ -166,6 +167,33 @@ public class MainActivity extends Activity {
 		BK.NONE,
 		BK.NUM_7,
 		BK.NUM_8,
+		BK.NUM_9,
+		BK.ADD,
+		BK.SUB,
+		BK.NUM_4,
+		BK.NUM_5,
+		BK.NUM_6,
+		BK.MUL,
+		BK.DIV,
+		BK.NUM_1,
+		BK.NUM_2,
+		BK.NUM_3,
+		BK.LPAR,
+		BK.RPAR,
+		BK.CLEAR,
+		BK.NUM_0,
+		BK.DOT,
+		BK.BS,
+		BK.EQ,
+	};
+	static BK[] SHIFTED_LAYOUT = {
+		BK.SHIFT,
+		BK.NONE,
+		BK.NONE,
+		BK.NONE,
+		BK.NONE,
+		BK.NUM_9,
+		BK.NUM_9,
 		BK.NUM_9,
 		BK.ADD,
 		BK.SUB,
@@ -331,6 +359,10 @@ public class MainActivity extends Activity {
 		);
 	}
 
+	// TODO: replace with shift being on until anything is pressed in the shifted keyboard
+	void toggleShift(){
+		
+	}
 	Button modeToggle(Runnable onClick) {
 		Button button = new Button(this);
 		button.setText("⇄");
@@ -353,7 +385,8 @@ public class MainActivity extends Activity {
 		grid.setRowCount(5);
 		grid.setColumnCount(5);
 
-		for (BK bkind : BUTTON_LAYOUT) {
+		BK[] layout = state.shifted ? SHIFTED_LAYOUT : BUTTON_LAYOUT;
+		for (BK bkind : layout) {
 			grid.addView(makeButton(bkind, onClick));
 		}
 
@@ -445,6 +478,7 @@ public class MainActivity extends Activity {
 
 	void handleCalcInput(BK bkind) {
 		state.allowFallback = true;
+		boolean wasShifted = state.shifted;
 		boolean exhaust = switch (bkind) {
 		case CLEAR ->{
 			state.tokens.clear();
@@ -461,7 +495,10 @@ public class MainActivity extends Activity {
 			yield true;
 		}
 		case SHIFT ->{
-			// TODO:
+			state.shifted = true;
+			calc.root.removeView(calc.pad);
+			calc.pad = buildButtonGrid(key -> handleCalcInput(key));
+			calc.root.addView(calc.pad);
 			yield true;
 		}
 		case NONE,
@@ -486,18 +523,23 @@ public class MainActivity extends Activity {
 				yield true;
 		}
 		};
-
 		calculate();
-
 		calc.inp.setText(tokensToString(state.tokens));
 		calc.res.setText(
 			state.strResult.isEmpty() ? "0" : state.strResult
 		);
+		if (wasShifted) {
+			state.shifted = false;
+			calc.root.removeView(calc.pad);
+			calc.pad = buildButtonGrid(key -> handleCalcInput(key));
+			calc.root.addView(calc.pad);
+		}
 	}
 
 	void handleConvertInput(BK bkind) {
 		String current = convert.inp.getText().toString();
 
+		boolean wasShifted = state.shifted;
 		boolean exhaust = switch (bkind) {
 		case CLEAR ->{
 			convert.inp.setText("0");
@@ -520,7 +562,10 @@ public class MainActivity extends Activity {
 			yield true;
 		}
 		case SHIFT ->{
-			// TODO:
+			state.shifted = true;
+			convert.root.removeView(convert.pad);
+			convert.pad = buildButtonGrid(key -> handleConvertInput(key));
+			convert.root.addView(convert.pad);
 			yield true;
 		}
 		case NONE, NUM_0, NUM_1, NUM_2, NUM_3, NUM_4, NUM_5, NUM_6, NUM_7, NUM_8, NUM_9, ADD, SUB, MUL, DIV, EQ, LPAR, RPAR->{
@@ -534,6 +579,12 @@ public class MainActivity extends Activity {
 			yield true;
 		}
 		};
+		if (wasShifted){
+			state.shifted = false;
+			convert.root.removeView(convert.pad);
+			convert.pad = buildButtonGrid(key -> handleConvertInput(key));
+			convert.root.addView(convert.pad);
+		}
 	}
 
 	void doConversion() {
