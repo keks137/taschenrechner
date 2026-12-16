@@ -136,11 +136,11 @@ enum Mode {CALC, CONVERT}
 public class MainActivity extends Activity {
 	static Theme CWELT_THEME = new Theme(new ThemeColors(Color.parseColor("#000000"), Color.parseColor("#FEED01")), new ThemeColors(Color.parseColor("#000000"), Color.parseColor("#FEED01")), new ThemeColors(Color.parseColor("#000000"), Color.parseColor("#FEED01")), new ThemeColors(Color.parseColor("#FEED01"), Color.parseColor("#000000")), new ThemeColors(Color.parseColor("#5F5F5F"), Color.parseColor("#FEED01")), new ThemeColors(Color.parseColor("#DBDBDB"), Color.parseColor("#000000")));
 	static Core.ButtonKind[] BUTTON_LAYOUT = {
+		Core.ButtonKind.None,
+		Core.ButtonKind.None,
+		Core.ButtonKind.None,
+		Core.ButtonKind.None,
 		Core.ButtonKind.Shift,
-		Core.ButtonKind.None,
-		Core.ButtonKind.None,
-		Core.ButtonKind.None,
-		Core.ButtonKind.None,
 		Core.ButtonKind.Num7,
 		Core.ButtonKind.Num8,
 		Core.ButtonKind.Num9,
@@ -163,11 +163,11 @@ public class MainActivity extends Activity {
 		Core.ButtonKind.Equals,
 	};
 	static Core.ButtonKind[] SHIFTED_LAYOUT = {
+		Core.ButtonKind.None,
+		Core.ButtonKind.None,
+		Core.ButtonKind.None,
+		Core.ButtonKind.None,
 		Core.ButtonKind.Shift,
-		Core.ButtonKind.None,
-		Core.ButtonKind.None,
-		Core.ButtonKind.None,
-		Core.ButtonKind.None,
 		Core.ButtonKind.Num9,
 		Core.ButtonKind.Num9,
 		Core.ButtonKind.Num9,
