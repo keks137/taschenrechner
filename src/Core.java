@@ -182,7 +182,7 @@ loop:		while (true) {
 	public static Token advanceToken(Parser p){
 		p.prev = p.curr;
 		p.curr = getToken(p.tok);
-		return p.curr;
+		return p.prev;
 	}
 	public static String numToString(Token num){
 		StringBuilder sb = new StringBuilder();
