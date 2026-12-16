@@ -148,7 +148,7 @@ loop:		while (true) {
 				if (right.definitelyZero()) return null;
 				left = left.divide(right);
 			}
-			case Num, LParen -> {
+			case Num, LParen, Pi -> {
 				// Implicit multiplication: 2(3), 2 3, etc.
 				UnifiedReal right = unaryOrParen(p);
 				if (right == null) return null;
