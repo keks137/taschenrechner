@@ -22,6 +22,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Set;
+import java.math.BigInteger;
 
 class ThemeColors {
 	int col;
@@ -82,7 +83,7 @@ enum ButtonKind {
 	LPar,
 	Rpar,
 	Shift,
-	//Pi,
+	Pi,
 }
 
 enum UIKind {
@@ -97,7 +98,7 @@ enum UIKind {
 class CalcState {
 	Mode mode = Mode.CALC;
 	String strResult = "";
-	List<ButtonKind> tokens = new ArrayList<>();
+	ArrayList<ButtonKind> tokens = new ArrayList<>();
 	int tpos = 0;
 	boolean allowFallback = false;
 	boolean shifted = false;
@@ -207,10 +208,12 @@ public class MainActivity extends Activity {
 		ButtonKind.Rpar,
 		ButtonKind.Clear,
 		ButtonKind.Num0,
-		ButtonKind.Dot,
+		ButtonKind.Pi,
 		ButtonKind.Backspace,
 		ButtonKind.Equals,
 	};
+	int base = 10;
+	UnifiedReal baseReal= new UnifiedReal(base);
 	int scale = 10;
 	CalcState state = new CalcState();
 	Theme theme = CWELT_THEME;
@@ -410,7 +413,8 @@ public class MainActivity extends Activity {
 		     Num6,
 		     Num7,
 		     Num8,
-		     Num9 ->{
+		     Num9,
+		     Pi->{
 			bgColor = theme.butNumber.col;
 			textColor = theme.butNumber.text;
 			yield true;
@@ -516,6 +520,7 @@ public class MainActivity extends Activity {
 		     Div,
 		     Dot,
 		     LPar,
+		     Pi,
 		     Rpar ->{
 				state.tokens.add(bkind);
 				yield true;
@@ -566,7 +571,7 @@ public class MainActivity extends Activity {
 			convert.root.addView(convert.pad);
 			yield true;
 		}
-		case None, Num0, Num1, Num2, Num3, Num4, Num5, Num6, Num7, Num8, Num9, Add, Sub, Mul, Div, Equals, LPar, Rpar->{
+		case Pi, None, Num0, Num1, Num2, Num3, Num4, Num5, Num6, Num7, Num8, Num9, Add, Sub, Mul, Div, Equals, LPar, Rpar->{
 			if (DIGIT_TOKENS.contains(bkind)) {
 				String digit = buttonStr(bkind);
 
@@ -643,6 +648,8 @@ public class MainActivity extends Activity {
 			")";
 		case Shift ->
 			"S";
+		case Pi ->
+			"π";
 		case None ->
 			"unknown";
 		};
@@ -692,6 +699,7 @@ public class MainActivity extends Activity {
 		     Dot,
 		     LPar,
 		     Rpar,
+		     Pi,
 		     Shift ->{
 			state.tokens.add(bkind);
 			yield true;
@@ -707,128 +715,286 @@ public class MainActivity extends Activity {
 			state.strResult = "";
 			return;
 		}
-
+		var p = new Parser();
+		p.tok.data = state.tokens;
+		nextButton(p.tok);
+		advanceToken(p);
 		try {
-			UnifiedReal result = evaluate();
-
+			UnifiedReal result = evaluate(p);
+			expectToken(p,TokenKind.Eof);
 			if (result != null) {
 				state.strResult = result.toStringTruncated(10);
-			} else if (!state.allowFallback) {
-				state.strResult = "?";
 			}
-
 		} catch (RuntimeException e) {
-			state.strResult = "?";
+			if (p.errorCount > 0){
+				state.strResult = p.error;
+			} else {
+				StringBuilder sb = new StringBuilder();
+				sb.append("Exception: ");
+				for (var st : e.getStackTrace()){
+					sb.append(st);
+					sb.append("\n");
+				}
+				state.strResult = sb.toString();
+			}
 		}
 
 		state.tpos = 0;
 	}
-
-	ButtonKind peek() {
-		if (state.tpos < 0 || state.tpos >= state.tokens.size()) {
-			return null;
+	enum TokenKind{
+		Invalid,
+		Eof,
+		Num,
+		Dot,
+		Pi,
+		Mul,
+		Div,
+		Add,
+		Sub,
+		LParen,
+		RParen,
+	}
+	class Token{
+		TokenKind kind = TokenKind.Invalid;
+		List<ButtonKind> text;
+		int offset;
+	}
+	class Parser{
+		Token curr;
+		Token prev;
+		Tokenizer tok = new Tokenizer();
+		String error = "?";
+		int errorCount;
+	}
+	class Tokenizer{
+		ButtonKind bk;
+		int offset = -1;
+		ArrayList<ButtonKind> data;
+	}
+	ButtonKind nextButton(Tokenizer t){
+		t.offset += 1;
+		if (t.offset < t.data.size()){
+			t.bk = t.data.get(t.offset);
+		} else {
+			t.bk = ButtonKind.None;
 		}
-
-		return state.tokens.get(state.tpos);
+		return t.bk;
+	}
+	Token getToken(Tokenizer t){
+		var tok = new Token();
+		tok.offset = t.offset;
+		ButtonKind bk = t.bk;
+		nextButton(t);
+		boolean exhaust = switch (bk){
+		case None->{
+			tok.kind = TokenKind.Eof;
+			yield true;
+		}
+		case Backspace,
+		     Equals,
+		     Clear,
+		     Shift -> {
+			tok.kind = TokenKind.Invalid;
+			yield true;
+		}
+		case Num0,
+		     Num1,
+		     Num2,
+		     Num3,
+		     Num4,
+		     Num5,
+		     Num6,
+		     Num7,
+		     Num8,
+		     Num9 -> {
+			tok.kind = TokenKind.Num;
+num_loop:		while (true){
+				switch (t.bk){
+				case Num0,
+				     Num1,
+				     Num2,
+				     Num3,
+				     Num4,
+				     Num5,
+				     Num6,
+				     Num7,
+				     Num8,
+				     Num9 -> {
+					nextButton(t);
+					}
+				default ->{
+					break num_loop;
+				}
+				}
+			}
+			yield true;
+		}
+		case Add -> {
+			tok.kind = TokenKind.Add;
+			yield true;
+		}
+		case Sub -> {
+			tok.kind = TokenKind.Sub;
+			yield true;
+		}
+		case Mul -> {
+			tok.kind = TokenKind.Mul;
+			yield true;
+		}
+		case Div -> {
+			tok.kind = TokenKind.Div;
+			yield true;
+		}
+		case Dot -> {
+			tok.kind = TokenKind.Dot;
+			yield true;
+		}
+		case LPar -> {
+			tok.kind = TokenKind.LParen;
+			yield true;
+		}
+		case Rpar -> {
+			tok.kind = TokenKind.RParen;
+			yield true;
+		}
+		case Pi -> {
+			tok.kind = TokenKind.Pi;
+			yield true;
+		}
+		};
+		if (tok.kind != TokenKind.Eof){
+			tok.text = t.data.subList(tok.offset, t.offset);
+		}
+		return tok;
+		
 	}
 
-	ButtonKind consume() {
-		if (state.tpos < 0 || state.tpos >= state.tokens.size()) {
-			state.tpos++;
-			return null;
-		}
-
-		return state.tokens.get(state.tpos++);
-	}
-
-	UnifiedReal addSub() {
-		UnifiedReal left = mulDiv();
-
+	UnifiedReal addSub(Parser p) {
+		UnifiedReal left = mulDiv(p);
 		if (left == null) return null;
-
 		while (true) {
-			ButtonKind token = peek();
-
-			if (token == ButtonKind.Add) {
-				consume();
-
-				UnifiedReal right = mulDiv();
+			if (p.curr.kind == TokenKind.Add) {
+				advanceToken(p);
+				UnifiedReal right = mulDiv(p);
 				if (right == null) return null;
-
 				left = left.add(right);
-
-			} else if (token == ButtonKind.Sub) {
-				consume();
-
-				UnifiedReal right = mulDiv();
+			} else if (p.curr.kind == TokenKind.Sub) {
+				advanceToken(p);
+				UnifiedReal right = mulDiv(p);
 				if (right == null) return null;
-
 				left = left.subtract(right);
-
 			} else {
 				break;
 			}
 		}
-
 		return left;
 	}
 
-	UnifiedReal mulDiv() {
-		UnifiedReal left = unaryOrParen();
-
+	UnifiedReal mulDiv(Parser p) {
+		UnifiedReal left = unaryOrParen(p);
 		if (left == null) return null;
-
-		while (true) {
-			ButtonKind token = peek();
-
-			if (token == ButtonKind.Mul) {
-				consume();
-
-				UnifiedReal right = unaryOrParen();
+loop:		while (true) {
+			switch (p.curr.kind){
+			case Mul ->{
+				advanceToken(p);
+				UnifiedReal right = unaryOrParen(p);
 				if (right == null) return null;
-
 				left = left.multiply(right);
-
-			} else if (token == ButtonKind.Div) {
-				consume();
-				UnifiedReal right = unaryOrParen();
+			}
+			case Div ->{
+				advanceToken(p);
+				UnifiedReal right = unaryOrParen(p);
 				if (right == null) return null;
 				if (right.definitelyZero()) return null;
 				left = left.divide(right);
-
-			} else if (token == ButtonKind.LPar || DIGIT_TOKENS.contains(token)) {
+			}
+			case Num, LParen -> {
 				// Implicit multiplication: 2(3), 2 3, etc.
-				UnifiedReal right = unaryOrParen();
+				UnifiedReal right = unaryOrParen(p);
 				if (right == null) return null;
 				left = left.multiply(right);
-			} else {
-				break;
+			}
+			default ->{
+				break loop;
+			}
 			}
 		}
 
 		return left;
 	}
 
-	UnifiedReal unaryOrParen() {
-		if (peek() == ButtonKind.Sub) {
-			consume();
-			UnifiedReal inner = unaryOrParen();
+	
+	UnifiedReal unaryOrParen(Parser p) {
+		if (p.curr.kind == TokenKind.Sub) {
+			advanceToken(p);
+			UnifiedReal inner = unaryOrParen(p);
 			if (inner == null) return null;
 			return inner.negate();
 		}
 
-		return parenOrNumber();
+		return parenOrDot(p);
 	}
-
-	UnifiedReal parenOrNumber() {
-		if (peek() == ButtonKind.LPar) {
-			consume();
-			UnifiedReal expr = addSub();
+	Token expectToken(Parser p, TokenKind kind){
+		if (p.curr.kind != kind){
+			p.errorCount += 1;
+			p.error = "expected " + kind + " at " + p.curr.offset + " got " + p.curr.kind;
+		}
+		return advanceToken(p);
+	}
+	Token advanceToken(Parser p){
+		p.prev = p.curr;
+		p.curr = getToken(p.tok);
+		return p.curr;
+	}
+	String numToString(Token num){
+		StringBuilder sb = new StringBuilder();
+		assert(num.kind == TokenKind.Num);
+		for (ButtonKind b : num.text){
+			Character digit = toDigit(b);
+			sb.append(digit);
+		}
+		String str = sb.toString();
+		assert(str != null);
+		return str;
+	}
+	UnifiedReal dotOrNum(Parser p){
+		UnifiedReal ret = null;
+		switch (p.curr.kind){
+		case Num -> {
+			var numTok = advanceToken(p);
+			var numText = numToString(numTok);
+			var num = new UnifiedReal(CR.valueOf(numText, base));
+			ret = num;
+			if (p.curr.kind == TokenKind.Dot){
+				advanceToken(p);
+				var divTok = expectToken(p, TokenKind.Num);
+				var div = new UnifiedReal(CR.valueOf(numToString(divTok), base));
+				var adjustedDiv = div.divide(baseReal.pow(UnifiedReal.valueOf(divTok.text.size())));
+				ret = num.multiply(adjustedDiv);
+			}
+		}
+		case Dot -> {
+			advanceToken(p);
+			var divTok = expectToken(p, TokenKind.Num);
+			var div = new UnifiedReal(CR.valueOf(numToString(divTok), base));
+			var adjustedDiv = div.divide(new UnifiedReal(base * divTok.text.size()));
+			ret = adjustedDiv;
+		}
+		case Pi -> {
+			advanceToken(p);
+			ret = UnifiedReal.PI;
+		}
+		}
+		return ret;
+	}
+	UnifiedReal parenOrDot(Parser p) {
+		if (p.curr.kind == TokenKind.LParen) {
+			advanceToken(p);
+			UnifiedReal expr = addSub(p);
 			if (expr == null) return null;
-			ButtonKind token = peek();
-			if (token == ButtonKind.Rpar) {
-				consume();
-			} else if (token == null) {
+			if (p.curr.kind == TokenKind.RParen) {
+				advanceToken(p);
+			} else if (p.curr.kind == TokenKind.Eof) {
 				// Automatically close parentheses at end of input.
 			} else {
 				return null;
@@ -837,7 +1003,7 @@ public class MainActivity extends Activity {
 			return expr;
 		}
 
-		return number();
+		return dotOrNum(p);
 	}
 
 	final Set<ButtonKind> DIGIT_TOKENS = new HashSet<>(Arrays.asList(
@@ -875,55 +1041,16 @@ public class MainActivity extends Activity {
 			'8';
 		case Num9 ->
 			'9';
-		case None, Add, Sub, Mul, Backspace, Div, Dot, Equals, Clear, LPar, Rpar, Shift -> 
+		default ->
 			'?';
 		};
 		return ret;
 	}
 
-	UnifiedReal number() {
-		StringBuilder sb = new StringBuilder();
-		boolean hasDot = false;
+	
 
-		while (true) {
-			ButtonKind token = peek();
-
-			if (token != null && DIGIT_TOKENS.contains(token)) {
-				Character digit = toDigit(token);
-				if (digit != null) {
-					sb.append(digit);
-				}
-				consume();
-
-			} else if (token == ButtonKind.Dot) {
-				if (hasDot) break;
-				hasDot = true;
-				sb.append('.');
-				consume();
-
-			} else {
-				break;
-			}
-		}
-
-		if (sb.length() == 0 || sb.toString().equals(".")) {
-			return null;
-		}
-
-		CR cr = CR.valueOf(sb.toString(), 10);
-		return new UnifiedReal(cr);
-	}
-
-	UnifiedReal evaluate() {
-		List<ButtonKind> tokens = state.tokens;
-
-		UnifiedReal result = addSub();
-
-		// Ensure all tokens were consumed.
-		if (state.tpos != tokens.size()) {
-			return null;
-		}
-
+	UnifiedReal evaluate(Parser p) {
+		UnifiedReal result = addSub(p);
 		return result;
 	}
 
