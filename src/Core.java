@@ -205,18 +205,18 @@ loop:		while (true) {
 			ret = num;
 			if (p.curr.kind == TokenKind.Dot){
 				advanceToken(p);
-				var divTok = expectToken(p, TokenKind.Num);
-				var div = new UnifiedReal(CR.valueOf(numToString(divTok), base));
-				var adjustedDiv = div.divide(baseReal.pow(UnifiedReal.valueOf(divTok.text.size())));
-				ret = num.multiply(adjustedDiv);
+				var fracTok = expectToken(p, TokenKind.Num);
+				var frac = new UnifiedReal(CR.valueOf(numToString(fracTok), base));
+				var adjustedFrac = frac.divide(baseReal.pow(UnifiedReal.valueOf(fracTok.text.size())));
+				ret = num.add(adjustedFrac);
 			}
 		}
 		case Dot -> {
 			advanceToken(p);
-			var divTok = expectToken(p, TokenKind.Num);
-			var div = new UnifiedReal(CR.valueOf(numToString(divTok), base));
-			var adjustedDiv = div.divide(new UnifiedReal(base * divTok.text.size()));
-			ret = adjustedDiv;
+			var fracTok = expectToken(p, TokenKind.Num);
+			var frac = new UnifiedReal(CR.valueOf(numToString(fracTok), base));
+			var adjustedFrac = frac.divide(new UnifiedReal(base * fracTok.text.size()));
+			ret = adjustedFrac;
 		}
 		case Pi -> {
 			advanceToken(p);
@@ -235,12 +235,11 @@ loop:		while (true) {
 			} else if (p.curr.kind == TokenKind.Eof) {
 				// Automatically close parentheses at end of input.
 			} else {
+				expectToken(p, TokenKind.RParen);
 				return null;
 			}
-
 			return expr;
 		}
-
 		return dotOrNum(p);
 	}
 
