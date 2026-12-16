@@ -23,6 +23,8 @@ import java.util.List;
 import java.util.ArrayList;
 import java.util.Set;
 import java.math.BigInteger;
+import core.Core;
+import core.Parser;
 
 class ThemeColors {
 	int col;
@@ -34,6 +36,14 @@ class ThemeColors {
 	}
 }
 
+enum UIKind {
+	BACKGROUND,
+	RES_DISPLAY,
+	IN_DISPLAY,
+	BUT_NUM,
+	BUT_OP,
+	BUT_AC,
+}
 class Theme {
 	ThemeColors background;
 	ThemeColors inDisplay;
@@ -65,7 +75,7 @@ class Theme {
 class CalcState {
 	Mode mode = Mode.CALC;
 	String strResult = "";
-	ArrayList<ButtonKind> tokens = new ArrayList<>();
+	ArrayList<Core.ButtonKind> tokens = new ArrayList<>();
 	int tpos = 0;
 	boolean allowFallback = false;
 	boolean shifted = false;
@@ -125,59 +135,59 @@ enum Mode {CALC, CONVERT}
 
 public class MainActivity extends Activity {
 	static Theme CWELT_THEME = new Theme(new ThemeColors(Color.parseColor("#000000"), Color.parseColor("#FEED01")), new ThemeColors(Color.parseColor("#000000"), Color.parseColor("#FEED01")), new ThemeColors(Color.parseColor("#000000"), Color.parseColor("#FEED01")), new ThemeColors(Color.parseColor("#FEED01"), Color.parseColor("#000000")), new ThemeColors(Color.parseColor("#5F5F5F"), Color.parseColor("#FEED01")), new ThemeColors(Color.parseColor("#DBDBDB"), Color.parseColor("#000000")));
-	static ButtonKind[] BUTTON_LAYOUT = {
-		ButtonKind.Shift,
-		ButtonKind.None,
-		ButtonKind.None,
-		ButtonKind.None,
-		ButtonKind.None,
-		ButtonKind.Num7,
-		ButtonKind.Num8,
-		ButtonKind.Num9,
-		ButtonKind.Add,
-		ButtonKind.Sub,
-		ButtonKind.Num4,
-		ButtonKind.Num5,
-		ButtonKind.Num6,
-		ButtonKind.Mul,
-		ButtonKind.Div,
-		ButtonKind.Num1,
-		ButtonKind.Num2,
-		ButtonKind.Num3,
-		ButtonKind.LPar,
-		ButtonKind.Rpar,
-		ButtonKind.Clear,
-		ButtonKind.Num0,
-		ButtonKind.Dot,
-		ButtonKind.Backspace,
-		ButtonKind.Equals,
+	static Core.ButtonKind[] BUTTON_LAYOUT = {
+		Core.ButtonKind.Shift,
+		Core.ButtonKind.None,
+		Core.ButtonKind.None,
+		Core.ButtonKind.None,
+		Core.ButtonKind.None,
+		Core.ButtonKind.Num7,
+		Core.ButtonKind.Num8,
+		Core.ButtonKind.Num9,
+		Core.ButtonKind.Add,
+		Core.ButtonKind.Sub,
+		Core.ButtonKind.Num4,
+		Core.ButtonKind.Num5,
+		Core.ButtonKind.Num6,
+		Core.ButtonKind.Mul,
+		Core.ButtonKind.Div,
+		Core.ButtonKind.Num1,
+		Core.ButtonKind.Num2,
+		Core.ButtonKind.Num3,
+		Core.ButtonKind.LPar,
+		Core.ButtonKind.Rpar,
+		Core.ButtonKind.Clear,
+		Core.ButtonKind.Num0,
+		Core.ButtonKind.Dot,
+		Core.ButtonKind.Backspace,
+		Core.ButtonKind.Equals,
 	};
-	static ButtonKind[] SHIFTED_LAYOUT = {
-		ButtonKind.Shift,
-		ButtonKind.None,
-		ButtonKind.None,
-		ButtonKind.None,
-		ButtonKind.None,
-		ButtonKind.Num9,
-		ButtonKind.Num9,
-		ButtonKind.Num9,
-		ButtonKind.Add,
-		ButtonKind.Sub,
-		ButtonKind.Num4,
-		ButtonKind.Num5,
-		ButtonKind.Num6,
-		ButtonKind.Mul,
-		ButtonKind.Div,
-		ButtonKind.Num1,
-		ButtonKind.Num2,
-		ButtonKind.Num3,
-		ButtonKind.LPar,
-		ButtonKind.Rpar,
-		ButtonKind.Clear,
-		ButtonKind.Num0,
-		ButtonKind.Pi,
-		ButtonKind.Backspace,
-		ButtonKind.Equals,
+	static Core.ButtonKind[] SHIFTED_LAYOUT = {
+		Core.ButtonKind.Shift,
+		Core.ButtonKind.None,
+		Core.ButtonKind.None,
+		Core.ButtonKind.None,
+		Core.ButtonKind.None,
+		Core.ButtonKind.Num9,
+		Core.ButtonKind.Num9,
+		Core.ButtonKind.Num9,
+		Core.ButtonKind.Add,
+		Core.ButtonKind.Sub,
+		Core.ButtonKind.Num4,
+		Core.ButtonKind.Num5,
+		Core.ButtonKind.Num6,
+		Core.ButtonKind.Mul,
+		Core.ButtonKind.Div,
+		Core.ButtonKind.Num1,
+		Core.ButtonKind.Num2,
+		Core.ButtonKind.Num3,
+		Core.ButtonKind.LPar,
+		Core.ButtonKind.Rpar,
+		Core.ButtonKind.Clear,
+		Core.ButtonKind.Num0,
+		Core.ButtonKind.Pi,
+		Core.ButtonKind.Backspace,
+		Core.ButtonKind.Equals,
 	};
 	int scale = 10;
 	CalcState state = new CalcState();
@@ -343,7 +353,7 @@ public class MainActivity extends Activity {
 	}
 
 	interface BKClickListener {
-		void onClick(ButtonKind bkind);
+		void onClick(Core.ButtonKind bkind);
 	}
 
 	GridLayout buildButtonGrid(BKClickListener onClick) {
@@ -351,15 +361,15 @@ public class MainActivity extends Activity {
 		grid.setRowCount(5);
 		grid.setColumnCount(5);
 
-		ButtonKind[] layout = state.shifted ? SHIFTED_LAYOUT : BUTTON_LAYOUT;
-		for (ButtonKind bkind : layout) {
+		Core.ButtonKind[] layout = state.shifted ? SHIFTED_LAYOUT : BUTTON_LAYOUT;
+		for (Core.ButtonKind bkind : layout) {
 			grid.addView(makeButton(bkind, onClick));
 		}
 
 		return grid;
 	}
 
-	Button makeButton(ButtonKind bkind, BKClickListener onClick) {
+	Button makeButton(Core.ButtonKind bkind, BKClickListener onClick) {
 		int bgColor;
 		int textColor;
 
@@ -443,7 +453,7 @@ public class MainActivity extends Activity {
 		}
 	}
 
-	void handleCalcInput(ButtonKind bkind) {
+	void handleCalcInput(Core.ButtonKind bkind) {
 		state.allowFallback = true;
 		boolean wasShifted = state.shifted;
 		boolean exhaust = switch (bkind) {
@@ -504,7 +514,7 @@ public class MainActivity extends Activity {
 		}
 	}
 
-	void handleConvertInput(ButtonKind bkind) {
+	void handleConvertInput(Core.ButtonKind bkind) {
 		String current = convert.inp.getText().toString();
 
 		boolean wasShifted = state.shifted;
@@ -537,7 +547,7 @@ public class MainActivity extends Activity {
 			yield true;
 		}
 		case Pi, None, Num0, Num1, Num2, Num3, Num4, Num5, Num6, Num7, Num8, Num9, Add, Sub, Mul, Div, Equals, LPar, Rpar->{
-			if (bkind.ordinal() >= ButtonKind.Num0.ordinal() && bkind.ordinal() <= ButtonKind.Num9.ordinal()) {
+			if (bkind.ordinal() >= Core.ButtonKind.Num0.ordinal() && bkind.ordinal() <= Core.ButtonKind.Num9.ordinal()) {
 				String digit = buttonStr(bkind);
 
 				convert.inp.setText(
@@ -559,17 +569,17 @@ public class MainActivity extends Activity {
 		// TODO: implement conversion logic
 	}
 
-	String tokensToString(List<ButtonKind> tokens) {
+	String tokensToString(List<Core.ButtonKind> tokens) {
 		StringBuilder sb = new StringBuilder();
 
-		for (ButtonKind token : tokens) {
+		for (Core.ButtonKind token : tokens) {
 			sb.append(buttonStr(token));
 		}
 
 		return sb.toString();
 	}
 
-	String buttonStr(ButtonKind buttonKind) {
+	String buttonStr(Core.ButtonKind buttonKind) {
 		String ret = switch (buttonKind) {
 		case Equals ->
 			"=";
@@ -628,7 +638,7 @@ public class MainActivity extends Activity {
 		);
 	}
 
-	void handleInput(ButtonKind bkind) {
+	void handleInput(Core.ButtonKind bkind) {
 		state.allowFallback = true;
 
 		boolean exhaust = switch (bkind) {
@@ -686,7 +696,7 @@ public class MainActivity extends Activity {
 		Core.advanceToken(p);
 		try {
 			UnifiedReal result = Core.evaluate(p);
-			Core.expectToken(p,TokenKind.Eof);
+			Core.expectToken(p,Core.TokenKind.Eof);
 			if (result != null) {
 				state.strResult = result.toStringTruncated(10);
 			}

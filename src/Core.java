@@ -1,4 +1,4 @@
-package bubble.keks.taschenrechner;
+package core;
 import java.math.RoundingMode;
 import calculator2.UnifiedReal;
 import creals.CR;
@@ -9,9 +9,9 @@ import java.util.ArrayList;
 import java.util.Set;
 import java.math.BigInteger;
 public class Core{
-	static int base = 10;
-	static UnifiedReal baseReal= new UnifiedReal(base);
-	static ButtonKind nextButton(Tokenizer t){
+	public static int base = 10;
+	public static UnifiedReal baseReal= new UnifiedReal(base);
+	public static ButtonKind nextButton(Tokenizer t){
 		t.offset += 1;
 		if (t.offset < t.data.size()){
 			t.bk = t.data.get(t.offset);
@@ -20,7 +20,7 @@ public class Core{
 		}
 		return t.bk;
 	}
-	static Token getToken(Tokenizer t){
+	public static Token getToken(Tokenizer t){
 		var tok = new Token();
 		tok.offset = t.offset;
 		ButtonKind bk = t.bk;
@@ -109,7 +109,7 @@ num_loop:		while (true){
 		
 	}
 
-	static UnifiedReal addSub(Parser p) {
+	public static UnifiedReal addSub(Parser p) {
 		UnifiedReal left = mulDiv(p);
 		if (left == null) return null;
 		while (true) {
@@ -130,7 +130,7 @@ num_loop:		while (true){
 		return left;
 	}
 
-	static UnifiedReal mulDiv(Parser p) {
+	public static UnifiedReal mulDiv(Parser p) {
 		UnifiedReal left = unaryOrParen(p);
 		if (left == null) return null;
 loop:		while (true) {
@@ -162,7 +162,7 @@ loop:		while (true) {
 		return left;
 	}
 	
-	static UnifiedReal unaryOrParen(Parser p) {
+	public static UnifiedReal unaryOrParen(Parser p) {
 		if (p.curr.kind == TokenKind.Sub) {
 			advanceToken(p);
 			UnifiedReal inner = unaryOrParen(p);
@@ -172,19 +172,19 @@ loop:		while (true) {
 
 		return parenOrDot(p);
 	}
-	static Token expectToken(Parser p, TokenKind kind){
+	public static Token expectToken(Parser p, TokenKind kind){
 		if (p.curr.kind != kind){
 			p.errorCount += 1;
 			p.error = "expected " + kind + " at " + p.curr.offset + " got " + p.curr.kind;
 		}
 		return advanceToken(p);
 	}
-	static Token advanceToken(Parser p){
+	public static Token advanceToken(Parser p){
 		p.prev = p.curr;
 		p.curr = getToken(p.tok);
 		return p.curr;
 	}
-	static String numToString(Token num){
+	public static String numToString(Token num){
 		StringBuilder sb = new StringBuilder();
 		assert(num.kind == TokenKind.Num);
 		for (ButtonKind b : num.text){
@@ -195,7 +195,7 @@ loop:		while (true) {
 		assert(str != null);
 		return str;
 	}
-	static UnifiedReal dotOrNum(Parser p){
+	public static UnifiedReal dotOrNum(Parser p){
 		UnifiedReal ret = null;
 		switch (p.curr.kind){
 		case Num -> {
@@ -225,7 +225,7 @@ loop:		while (true) {
 		}
 		return ret;
 	}
-	static UnifiedReal parenOrDot(Parser p) {
+	public static UnifiedReal parenOrDot(Parser p) {
 		if (p.curr.kind == TokenKind.LParen) {
 			advanceToken(p);
 			UnifiedReal expr = addSub(p);
@@ -257,7 +257,7 @@ loop:		while (true) {
 		ButtonKind.Num9
 	));
 
-	static Character toDigit(ButtonKind button) {
+	public static Character toDigit(ButtonKind button) {
 		Character ret = switch (button) {
 		case Num0 ->
 			'0';
@@ -284,72 +284,47 @@ loop:		while (true) {
 		};
 		return ret;
 	}
-	static UnifiedReal evaluate(Parser p) {
+	public static UnifiedReal evaluate(Parser p) {
 		UnifiedReal result = addSub(p);
 		return result;
 	}
-}
-enum TokenKind{
-	Invalid,
-	Eof,
-	Num,
-	Dot,
-	Pi,
-	Mul,
-	Div,
-	Add,
-	Sub,
-	LParen,
-	RParen,
-}
-class Token{
-	TokenKind kind = TokenKind.Invalid;
-	List<ButtonKind> text;
-	int offset;
-}
-class Parser{
-	Token curr;
-	Token prev;
-	Tokenizer tok = new Tokenizer();
-	String error = "?";
-	int errorCount;
-}
-class Tokenizer{
-	ButtonKind bk;
-	int offset = -1;
-	ArrayList<ButtonKind> data;
-}
-enum ButtonKind {
-	None,
-	Num0,
-	Num1,
-	Num2,
-	Num3,
-	Num4,
-	Num5,
-	Num6,
-	Num7,
-	Num8,
-	Num9,
-	Add,
-	Sub,
-	Mul,
-	Backspace,
-	Div,
-	Dot,
-	Equals,
-	Clear,
-	LPar,
-	Rpar,
-	Shift,
-	Pi,
-}
+	public enum ButtonKind {
+		None,
+		Num0,
+		Num1,
+		Num2,
+		Num3,
+		Num4,
+		Num5,
+		Num6,
+		Num7,
+		Num8,
+		Num9,
+		Add,
+		Sub,
+		Mul,
+		Backspace,
+		Div,
+		Dot,
+		Equals,
+		Clear,
+		LPar,
+		Rpar,
+		Shift,
+		Pi,
+	}
 
-enum UIKind {
-	BACKGROUND,
-	RES_DISPLAY,
-	IN_DISPLAY,
-	BUT_NUM,
-	BUT_OP,
-	BUT_AC,
+	public enum TokenKind{
+		Invalid,
+		Eof,
+		Num,
+		Dot,
+		Pi,
+		Mul,
+		Div,
+		Add,
+		Sub,
+		LParen,
+		RParen,
+	}
 }

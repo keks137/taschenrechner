@@ -13,7 +13,7 @@ rm -f classes.jar base.apk unaligned-app.apk app.apk
 
 mkdir -p classes compiled_res dex
 
-time javac -d classes -cp "$PLATFORM/android.jar" src/*.java src/creals/*.java src/calculator2/*.java 
+time javac -d classes -cp "$PLATFORM/android.jar" src/android/*.java src/*.java src/creals/*.java src/calculator2/*.java 
 
 # Create JAR from compiled classes
 jar cf classes.jar -C classes .
