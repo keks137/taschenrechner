@@ -222,6 +222,9 @@ loop:		while (true) {
 			advanceToken(p);
 			ret = UnifiedReal.PI;
 		}
+		default -> {
+			expectToken(p, TokenKind.Num);
+		}
 		}
 		return ret;
 	}

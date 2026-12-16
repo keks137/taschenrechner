@@ -700,6 +700,9 @@ public class MainActivity extends Activity {
 			if (result != null) {
 				state.strResult = result.toStringTruncated(10);
 			}
+			if (p.errorCount > 0){
+				state.strResult = p.error;
+			}
 		} catch (RuntimeException e) {
 			if (p.errorCount > 0){
 				state.strResult = p.error;
