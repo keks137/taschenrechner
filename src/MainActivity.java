@@ -14,12 +14,9 @@ import android.widget.GridLayout;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
-
 import java.math.RoundingMode;
-
 import calculator2.UnifiedReal;
 import creals.CR;
-
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -62,29 +59,30 @@ class Theme {
 	}
 }
 
-enum BK {
-	NONE,
-	NUM_0,
-	NUM_1,
-	NUM_2,
-	NUM_3,
-	NUM_4,
-	NUM_5,
-	NUM_6,
-	NUM_7,
-	NUM_8,
-	NUM_9,
-	ADD,
-	SUB,
-	MUL,
-	BS,
-	DIV,
-	DOT,
-	EQ,
-	CLEAR,
-	LPAR,
-	RPAR,
-	SHIFT,
+enum ButtonKind {
+	None,
+	Num0,
+	Num1,
+	Num2,
+	Num3,
+	Num4,
+	Num5,
+	Num6,
+	Num7,
+	Num8,
+	Num9,
+	Add,
+	Sub,
+	Mul,
+	Backspace,
+	Div,
+	Dot,
+	Equals,
+	Clear,
+	LPar,
+	Rpar,
+	Shift,
+	//Pi,
 }
 
 enum UIKind {
@@ -99,7 +97,7 @@ enum UIKind {
 class CalcState {
 	Mode mode = Mode.CALC;
 	String strResult = "";
-	List<BK> tokens = new ArrayList<>();
+	List<ButtonKind> tokens = new ArrayList<>();
 	int tpos = 0;
 	boolean allowFallback = false;
 	boolean shifted = false;
@@ -159,59 +157,59 @@ enum Mode {CALC, CONVERT}
 
 public class MainActivity extends Activity {
 	static Theme CWELT_THEME = new Theme(new ThemeColors(Color.parseColor("#000000"), Color.parseColor("#FEED01")), new ThemeColors(Color.parseColor("#000000"), Color.parseColor("#FEED01")), new ThemeColors(Color.parseColor("#000000"), Color.parseColor("#FEED01")), new ThemeColors(Color.parseColor("#FEED01"), Color.parseColor("#000000")), new ThemeColors(Color.parseColor("#5F5F5F"), Color.parseColor("#FEED01")), new ThemeColors(Color.parseColor("#DBDBDB"), Color.parseColor("#000000")));
-	static BK[] BUTTON_LAYOUT = {
-		BK.SHIFT,
-		BK.NONE,
-		BK.NONE,
-		BK.NONE,
-		BK.NONE,
-		BK.NUM_7,
-		BK.NUM_8,
-		BK.NUM_9,
-		BK.ADD,
-		BK.SUB,
-		BK.NUM_4,
-		BK.NUM_5,
-		BK.NUM_6,
-		BK.MUL,
-		BK.DIV,
-		BK.NUM_1,
-		BK.NUM_2,
-		BK.NUM_3,
-		BK.LPAR,
-		BK.RPAR,
-		BK.CLEAR,
-		BK.NUM_0,
-		BK.DOT,
-		BK.BS,
-		BK.EQ,
+	static ButtonKind[] BUTTON_LAYOUT = {
+		ButtonKind.Shift,
+		ButtonKind.None,
+		ButtonKind.None,
+		ButtonKind.None,
+		ButtonKind.None,
+		ButtonKind.Num7,
+		ButtonKind.Num8,
+		ButtonKind.Num9,
+		ButtonKind.Add,
+		ButtonKind.Sub,
+		ButtonKind.Num4,
+		ButtonKind.Num5,
+		ButtonKind.Num6,
+		ButtonKind.Mul,
+		ButtonKind.Div,
+		ButtonKind.Num1,
+		ButtonKind.Num2,
+		ButtonKind.Num3,
+		ButtonKind.LPar,
+		ButtonKind.Rpar,
+		ButtonKind.Clear,
+		ButtonKind.Num0,
+		ButtonKind.Dot,
+		ButtonKind.Backspace,
+		ButtonKind.Equals,
 	};
-	static BK[] SHIFTED_LAYOUT = {
-		BK.SHIFT,
-		BK.NONE,
-		BK.NONE,
-		BK.NONE,
-		BK.NONE,
-		BK.NUM_9,
-		BK.NUM_9,
-		BK.NUM_9,
-		BK.ADD,
-		BK.SUB,
-		BK.NUM_4,
-		BK.NUM_5,
-		BK.NUM_6,
-		BK.MUL,
-		BK.DIV,
-		BK.NUM_1,
-		BK.NUM_2,
-		BK.NUM_3,
-		BK.LPAR,
-		BK.RPAR,
-		BK.CLEAR,
-		BK.NUM_0,
-		BK.DOT,
-		BK.BS,
-		BK.EQ,
+	static ButtonKind[] SHIFTED_LAYOUT = {
+		ButtonKind.Shift,
+		ButtonKind.None,
+		ButtonKind.None,
+		ButtonKind.None,
+		ButtonKind.None,
+		ButtonKind.Num9,
+		ButtonKind.Num9,
+		ButtonKind.Num9,
+		ButtonKind.Add,
+		ButtonKind.Sub,
+		ButtonKind.Num4,
+		ButtonKind.Num5,
+		ButtonKind.Num6,
+		ButtonKind.Mul,
+		ButtonKind.Div,
+		ButtonKind.Num1,
+		ButtonKind.Num2,
+		ButtonKind.Num3,
+		ButtonKind.LPar,
+		ButtonKind.Rpar,
+		ButtonKind.Clear,
+		ButtonKind.Num0,
+		ButtonKind.Dot,
+		ButtonKind.Backspace,
+		ButtonKind.Equals,
 	};
 	int scale = 10;
 	CalcState state = new CalcState();
@@ -377,7 +375,7 @@ public class MainActivity extends Activity {
 	}
 
 	interface BKClickListener {
-		void onClick(BK bkind);
+		void onClick(ButtonKind bkind);
 	}
 
 	GridLayout buildButtonGrid(BKClickListener onClick) {
@@ -385,50 +383,50 @@ public class MainActivity extends Activity {
 		grid.setRowCount(5);
 		grid.setColumnCount(5);
 
-		BK[] layout = state.shifted ? SHIFTED_LAYOUT : BUTTON_LAYOUT;
-		for (BK bkind : layout) {
+		ButtonKind[] layout = state.shifted ? SHIFTED_LAYOUT : BUTTON_LAYOUT;
+		for (ButtonKind bkind : layout) {
 			grid.addView(makeButton(bkind, onClick));
 		}
 
 		return grid;
 	}
 
-	Button makeButton(BK bkind, BKClickListener onClick) {
+	Button makeButton(ButtonKind bkind, BKClickListener onClick) {
 		int bgColor;
 		int textColor;
 
 		boolean exhaust = switch (bkind) {
-		case EQ, CLEAR, BS, SHIFT ->{
+		case Equals, Clear, Backspace, Shift ->{
 			bgColor = theme.butAction.col;
 			textColor = theme.butAction.text;
 			yield true;
 		}
-		case NUM_0,
-		     NUM_1,
-		     NUM_2,
-		     NUM_3,
-		     NUM_4,
-		     NUM_5,
-		     NUM_6,
-		     NUM_7,
-		     NUM_8,
-		     NUM_9 ->{
+		case Num0,
+		     Num1,
+		     Num2,
+		     Num3,
+		     Num4,
+		     Num5,
+		     Num6,
+		     Num7,
+		     Num8,
+		     Num9 ->{
 			bgColor = theme.butNumber.col;
 			textColor = theme.butNumber.text;
 			yield true;
 		}
-		case NONE ->{
+		case None ->{
 			bgColor = theme.background.col;
 			textColor = theme.background.col;
 			yield true;
 		}
-		case ADD,
-		     SUB,
-		     MUL,
-		     DIV,
-		     DOT,
-		     LPAR,
-		     RPAR ->{
+		case Add,
+		     Sub,
+		     Mul,
+		     Div,
+		     Dot,
+		     LPar,
+		     Rpar ->{
 			bgColor = theme.butOperator.col;
 			textColor = theme.butOperator.text;
 			yield true;
@@ -476,49 +474,49 @@ public class MainActivity extends Activity {
 		}
 	}
 
-	void handleCalcInput(BK bkind) {
+	void handleCalcInput(ButtonKind bkind) {
 		state.allowFallback = true;
 		boolean wasShifted = state.shifted;
 		boolean exhaust = switch (bkind) {
-		case CLEAR ->{
+		case Clear ->{
 			state.tokens.clear();
 			yield true;
 		}
-		case EQ ->{
+		case Equals ->{
 			state.allowFallback = false;
 			yield true;
 		}
-		case BS ->{
+		case Backspace ->{
 			if (!state.tokens.isEmpty()) {
 				state.tokens.remove(state.tokens.size() - 1);
 			}
 			yield true;
 		}
-		case SHIFT ->{
+		case Shift ->{
 			state.shifted = true;
 			calc.root.removeView(calc.pad);
 			calc.pad = buildButtonGrid(key -> handleCalcInput(key));
 			calc.root.addView(calc.pad);
 			yield true;
 		}
-		case NONE,
-		     NUM_0,
-		     NUM_1,
-		     NUM_2,
-		     NUM_3,
-		     NUM_4,
-		     NUM_5,
-		     NUM_6,
-		     NUM_7,
-		     NUM_8,
-		     NUM_9,
-		     ADD,
-		     SUB,
-		     MUL,
-		     DIV,
-		     DOT,
-		     LPAR,
-		     RPAR ->{
+		case None,
+		     Num0,
+		     Num1,
+		     Num2,
+		     Num3,
+		     Num4,
+		     Num5,
+		     Num6,
+		     Num7,
+		     Num8,
+		     Num9,
+		     Add,
+		     Sub,
+		     Mul,
+		     Div,
+		     Dot,
+		     LPar,
+		     Rpar ->{
 				state.tokens.add(bkind);
 				yield true;
 		}
@@ -536,16 +534,16 @@ public class MainActivity extends Activity {
 		}
 	}
 
-	void handleConvertInput(BK bkind) {
+	void handleConvertInput(ButtonKind bkind) {
 		String current = convert.inp.getText().toString();
 
 		boolean wasShifted = state.shifted;
 		boolean exhaust = switch (bkind) {
-		case CLEAR ->{
+		case Clear ->{
 			convert.inp.setText("0");
 			yield true;
 		}
-		case BS ->{
+		case Backspace ->{
 			String shortened = current.isEmpty()
 				? "0"
 				: current.substring(0, current.length() - 1);
@@ -555,20 +553,20 @@ public class MainActivity extends Activity {
 			);
 			yield true;
 		}
-		case DOT ->{
+		case Dot ->{
 			if (!current.contains(".")) {
 				convert.inp.setText(current + ".");
 			}
 			yield true;
 		}
-		case SHIFT ->{
+		case Shift ->{
 			state.shifted = true;
 			convert.root.removeView(convert.pad);
 			convert.pad = buildButtonGrid(key -> handleConvertInput(key));
 			convert.root.addView(convert.pad);
 			yield true;
 		}
-		case NONE, NUM_0, NUM_1, NUM_2, NUM_3, NUM_4, NUM_5, NUM_6, NUM_7, NUM_8, NUM_9, ADD, SUB, MUL, DIV, EQ, LPAR, RPAR->{
+		case None, Num0, Num1, Num2, Num3, Num4, Num5, Num6, Num7, Num8, Num9, Add, Sub, Mul, Div, Equals, LPar, Rpar->{
 			if (DIGIT_TOKENS.contains(bkind)) {
 				String digit = buttonStr(bkind);
 
@@ -591,61 +589,61 @@ public class MainActivity extends Activity {
 		// TODO: implement conversion logic
 	}
 
-	String tokensToString(List<BK> tokens) {
+	String tokensToString(List<ButtonKind> tokens) {
 		StringBuilder sb = new StringBuilder();
 
-		for (BK token : tokens) {
+		for (ButtonKind token : tokens) {
 			sb.append(buttonStr(token));
 		}
 
 		return sb.toString();
 	}
 
-	String buttonStr(BK buttonKind) {
+	String buttonStr(ButtonKind buttonKind) {
 		String ret = switch (buttonKind) {
-		case EQ ->
+		case Equals ->
 			"=";
-		case BS ->
+		case Backspace ->
 			"<-";
-		case ADD ->
+		case Add ->
 			"+";
-		case SUB ->
+		case Sub ->
 			"-";
-		case MUL ->
+		case Mul ->
 			"*";
-		case DIV ->
+		case Div ->
 			"/";
-		case DOT ->
+		case Dot ->
 			".";
-		case CLEAR ->
+		case Clear ->
 			"C";
-		case NUM_0 ->
+		case Num0 ->
 			"0";
-		case NUM_1 ->
+		case Num1 ->
 			"1";
-		case NUM_2 ->
+		case Num2 ->
 			"2";
-		case NUM_3 ->
+		case Num3 ->
 			"3";
-		case NUM_4 ->
+		case Num4 ->
 			"4";
-		case NUM_5 ->
+		case Num5 ->
 			"5";
-		case NUM_6 ->
+		case Num6 ->
 			"6";
-		case NUM_7 ->
+		case Num7 ->
 			"7";
-		case NUM_8 ->
+		case Num8 ->
 			"8";
-		case NUM_9 ->
+		case Num9 ->
 			"9";
-		case LPAR ->
+		case LPar ->
 			"(";
-		case RPAR ->
+		case Rpar ->
 			")";
-		case SHIFT ->
+		case Shift ->
 			"S";
-		case NONE ->
+		case None ->
 			"unknown";
 		};
 		return ret;
@@ -658,43 +656,43 @@ public class MainActivity extends Activity {
 		);
 	}
 
-	void handleInput(BK bkind) {
+	void handleInput(ButtonKind bkind) {
 		state.allowFallback = true;
 
 		boolean exhaust = switch (bkind) {
-		case CLEAR ->{
+		case Clear ->{
 			state.tokens.clear();
 			yield true;
 		}
-		case EQ ->{
+		case Equals ->{
 			state.allowFallback = false;
 			yield true;
 		}
-		case BS ->{
+		case Backspace ->{
 			if (!state.tokens.isEmpty()) {
 				state.tokens.remove(state.tokens.size() - 1);
 			}
 			yield true;
 		}
-		case NONE,
-		     NUM_0,
-		     NUM_1,
-		     NUM_2,
-		     NUM_3,
-		     NUM_4,
-		     NUM_5,
-		     NUM_6,
-		     NUM_7,
-		     NUM_8,
-		     NUM_9,
-		     ADD,
-		     SUB,
-		     MUL,
-		     DIV,
-		     DOT,
-		     LPAR,
-		     RPAR,
-		     SHIFT ->{
+		case None,
+		     Num0,
+		     Num1,
+		     Num2,
+		     Num3,
+		     Num4,
+		     Num5,
+		     Num6,
+		     Num7,
+		     Num8,
+		     Num9,
+		     Add,
+		     Sub,
+		     Mul,
+		     Div,
+		     Dot,
+		     LPar,
+		     Rpar,
+		     Shift ->{
 			state.tokens.add(bkind);
 			yield true;
 		}
@@ -726,7 +724,7 @@ public class MainActivity extends Activity {
 		state.tpos = 0;
 	}
 
-	BK peek() {
+	ButtonKind peek() {
 		if (state.tpos < 0 || state.tpos >= state.tokens.size()) {
 			return null;
 		}
@@ -734,7 +732,7 @@ public class MainActivity extends Activity {
 		return state.tokens.get(state.tpos);
 	}
 
-	BK consume() {
+	ButtonKind consume() {
 		if (state.tpos < 0 || state.tpos >= state.tokens.size()) {
 			state.tpos++;
 			return null;
@@ -749,9 +747,9 @@ public class MainActivity extends Activity {
 		if (left == null) return null;
 
 		while (true) {
-			BK token = peek();
+			ButtonKind token = peek();
 
-			if (token == BK.ADD) {
+			if (token == ButtonKind.Add) {
 				consume();
 
 				UnifiedReal right = mulDiv();
@@ -759,7 +757,7 @@ public class MainActivity extends Activity {
 
 				left = left.add(right);
 
-			} else if (token == BK.SUB) {
+			} else if (token == ButtonKind.Sub) {
 				consume();
 
 				UnifiedReal right = mulDiv();
@@ -781,9 +779,9 @@ public class MainActivity extends Activity {
 		if (left == null) return null;
 
 		while (true) {
-			BK token = peek();
+			ButtonKind token = peek();
 
-			if (token == BK.MUL) {
+			if (token == ButtonKind.Mul) {
 				consume();
 
 				UnifiedReal right = unaryOrParen();
@@ -791,14 +789,14 @@ public class MainActivity extends Activity {
 
 				left = left.multiply(right);
 
-			} else if (token == BK.DIV) {
+			} else if (token == ButtonKind.Div) {
 				consume();
 				UnifiedReal right = unaryOrParen();
 				if (right == null) return null;
 				if (right.definitelyZero()) return null;
 				left = left.divide(right);
 
-			} else if (token == BK.LPAR || DIGIT_TOKENS.contains(token)) {
+			} else if (token == ButtonKind.LPar || DIGIT_TOKENS.contains(token)) {
 				// Implicit multiplication: 2(3), 2 3, etc.
 				UnifiedReal right = unaryOrParen();
 				if (right == null) return null;
@@ -812,7 +810,7 @@ public class MainActivity extends Activity {
 	}
 
 	UnifiedReal unaryOrParen() {
-		if (peek() == BK.SUB) {
+		if (peek() == ButtonKind.Sub) {
 			consume();
 			UnifiedReal inner = unaryOrParen();
 			if (inner == null) return null;
@@ -823,12 +821,12 @@ public class MainActivity extends Activity {
 	}
 
 	UnifiedReal parenOrNumber() {
-		if (peek() == BK.LPAR) {
+		if (peek() == ButtonKind.LPar) {
 			consume();
 			UnifiedReal expr = addSub();
 			if (expr == null) return null;
-			BK token = peek();
-			if (token == BK.RPAR) {
+			ButtonKind token = peek();
+			if (token == ButtonKind.Rpar) {
 				consume();
 			} else if (token == null) {
 				// Automatically close parentheses at end of input.
@@ -842,42 +840,42 @@ public class MainActivity extends Activity {
 		return number();
 	}
 
-	final Set<BK> DIGIT_TOKENS = new HashSet<>(Arrays.asList(
-		BK.NUM_0,
-		BK.NUM_1,
-		BK.NUM_2,
-		BK.NUM_3,
-		BK.NUM_4,
-		BK.NUM_5,
-		BK.NUM_6,
-		BK.NUM_7,
-		BK.NUM_8,
-		BK.NUM_9
+	final Set<ButtonKind> DIGIT_TOKENS = new HashSet<>(Arrays.asList(
+		ButtonKind.Num0,
+		ButtonKind.Num1,
+		ButtonKind.Num2,
+		ButtonKind.Num3,
+		ButtonKind.Num4,
+		ButtonKind.Num5,
+		ButtonKind.Num6,
+		ButtonKind.Num7,
+		ButtonKind.Num8,
+		ButtonKind.Num9
 	));
 
-	Character toDigit(BK button) {
+	Character toDigit(ButtonKind button) {
 		Character ret = switch (button) {
-		case NUM_0 ->
+		case Num0 ->
 			'0';
-		case NUM_1 ->
+		case Num1 ->
 			'1';
-		case NUM_2 ->
+		case Num2 ->
 			'2';
-		case NUM_3 ->
+		case Num3 ->
 			'3';
-		case NUM_4 ->
+		case Num4 ->
 			'4';
-		case NUM_5 ->
+		case Num5 ->
 			'5';
-		case NUM_6 ->
+		case Num6 ->
 			'6';
-		case NUM_7 ->
+		case Num7 ->
 			'7';
-		case NUM_8 ->
+		case Num8 ->
 			'8';
-		case NUM_9 ->
+		case Num9 ->
 			'9';
-		case NONE, ADD, SUB, MUL, BS, DIV, DOT, EQ, CLEAR, LPAR, RPAR, SHIFT -> 
+		case None, Add, Sub, Mul, Backspace, Div, Dot, Equals, Clear, LPar, Rpar, Shift -> 
 			'?';
 		};
 		return ret;
@@ -888,7 +886,7 @@ public class MainActivity extends Activity {
 		boolean hasDot = false;
 
 		while (true) {
-			BK token = peek();
+			ButtonKind token = peek();
 
 			if (token != null && DIGIT_TOKENS.contains(token)) {
 				Character digit = toDigit(token);
@@ -897,7 +895,7 @@ public class MainActivity extends Activity {
 				}
 				consume();
 
-			} else if (token == BK.DOT) {
+			} else if (token == ButtonKind.Dot) {
 				if (hasDot) break;
 				hasDot = true;
 				sb.append('.');
@@ -917,7 +915,7 @@ public class MainActivity extends Activity {
 	}
 
 	UnifiedReal evaluate() {
-		List<BK> tokens = state.tokens;
+		List<ButtonKind> tokens = state.tokens;
 
 		UnifiedReal result = addSub();
 
