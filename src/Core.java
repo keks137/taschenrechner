@@ -33,6 +33,8 @@ public class Core{
 		case Backspace,
 		     Equals,
 		     Clear,
+		     Left,
+		     Right,
 		     Shift -> {
 			tok.kind = TokenKind.Invalid;
 			yield true;
@@ -215,7 +217,8 @@ loop:		while (true) {
 			advanceToken(p);
 			var fracTok = expectToken(p, TokenKind.Num);
 			var frac = new UnifiedReal(CR.valueOf(numToString(fracTok), base));
-			var adjustedFrac = frac.divide(new UnifiedReal(base * fracTok.text.size()));
+			var adjustedFrac = frac.divide(baseReal.pow(UnifiedReal.valueOf(fracTok.text.size())));
+
 			ret = adjustedFrac;
 		}
 		case Pi -> {
@@ -314,6 +317,8 @@ loop:		while (true) {
 		Rpar,
 		Shift,
 		Pi,
+		Left,
+		Right,
 	}
 
 	public enum TokenKind{

@@ -10,19 +10,25 @@ import android.view.WindowManager;
 import android.view.Window;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ArrayAdapter;
+import android.widget.AdapterView;
 import android.widget.GridLayout;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
+
 import java.math.RoundingMode;
+
 import calculator2.UnifiedReal;
 import creals.CR;
+
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Set;
 import java.math.BigInteger;
+
 import core.Core;
 import core.Parser;
 
@@ -36,6 +42,37 @@ class ThemeColors {
 	}
 }
 
+class BaseUnit {
+	//these are all the exponents, so a meter would be meter = 1 and everything else = 0 and meters/second would be meters = 1 and seconds = -1
+	byte meters;
+	byte seconds;
+
+	BaseUnit(byte meters, byte seconds) {
+		this.meters = meters;
+		this.seconds = seconds;
+	}
+
+	public boolean equals(BaseUnit other) {
+		boolean ret = false;
+		if (this.meters == other.meters && this.seconds == other.seconds) {
+			ret = true;
+		}
+		return ret;
+	}
+}
+
+class Unit {
+	String name;
+	BaseUnit base;
+	UnifiedReal factor;
+
+	Unit(String name, BaseUnit base, UnifiedReal factor) {
+		this.name = name;
+		this.base = base;
+		this.factor = factor;
+	}
+}
+
 enum UIKind {
 	BACKGROUND,
 	RES_DISPLAY,
@@ -44,6 +81,7 @@ enum UIKind {
 	BUT_OP,
 	BUT_AC,
 }
+
 class Theme {
 	ThemeColors background;
 	ThemeColors inDisplay;
@@ -59,7 +97,7 @@ class Theme {
 		ThemeColors butNumber,
 		ThemeColors butAction,
 		ThemeColors butOperator
-		) {
+	) {
 		this.background = background;
 		this.inDisplay = inDisplay;
 		this.resDisplay = resDisplay;
@@ -71,13 +109,11 @@ class Theme {
 }
 
 
-
 class CalcState {
 	Mode mode = Mode.CALC;
 	String strResult = "";
 	ArrayList<Core.ButtonKind> tokens = new ArrayList<>();
 	int tpos = 0;
-	boolean allowFallback = false;
 	boolean shifted = false;
 }
 
@@ -109,7 +145,6 @@ class ConvertViews {
 	GridLayout pad;
 	Spinner fromUnit;
 	Spinner toUnit;
-	Button convertButton;
 
 	ConvertViews(
 		LinearLayout root,
@@ -117,8 +152,7 @@ class ConvertViews {
 		TextView res,
 		GridLayout pad,
 		Spinner fromUnit,
-		Spinner toUnit,
-		Button convertButton
+		Spinner toUnit
 	) {
 		this.root = root;
 		this.inp = inp;
@@ -126,7 +160,6 @@ class ConvertViews {
 		this.pad = pad;
 		this.fromUnit = fromUnit;
 		this.toUnit = toUnit;
-		this.convertButton = convertButton;
 	}
 }
 
@@ -138,8 +171,8 @@ public class MainActivity extends Activity {
 	static Core.ButtonKind[] BUTTON_LAYOUT = {
 		Core.ButtonKind.None,
 		Core.ButtonKind.None,
-		Core.ButtonKind.None,
-		Core.ButtonKind.None,
+		Core.ButtonKind.Left,
+		Core.ButtonKind.Right,
 		Core.ButtonKind.Shift,
 		Core.ButtonKind.Num7,
 		Core.ButtonKind.Num8,
@@ -165,8 +198,8 @@ public class MainActivity extends Activity {
 	static Core.ButtonKind[] SHIFTED_LAYOUT = {
 		Core.ButtonKind.None,
 		Core.ButtonKind.None,
-		Core.ButtonKind.None,
-		Core.ButtonKind.None,
+		Core.ButtonKind.Left,
+		Core.ButtonKind.Right,
 		Core.ButtonKind.Shift,
 		Core.ButtonKind.Num9,
 		Core.ButtonKind.Num9,
@@ -191,6 +224,7 @@ public class MainActivity extends Activity {
 	};
 	int scale = 10;
 	CalcState state = new CalcState();
+	ArrayList<Unit> units = new ArrayList<>();
 	Theme theme = CWELT_THEME;
 	CalcViews calc;
 	ConvertViews convert;
@@ -208,8 +242,10 @@ public class MainActivity extends Activity {
 
 		state = new CalcState();
 		calc = buildCalcScreen();
+		units.add(new Unit("Meter", new BaseUnit((byte) 1, (byte) 0), UnifiedReal.ONE));
+		units.add(new Unit("Foot", new BaseUnit((byte) 1, (byte) 0), new UnifiedReal(CR.valueOf("0.3048", Core.base))));
 		convert = buildConvertScreen();
-
+		setupUnitSpinners();
 
 		FrameLayout root = new FrameLayout(this);
 		root.addView(calc.root);
@@ -262,6 +298,51 @@ public class MainActivity extends Activity {
 		return new CalcViews(root, input, result, pad);
 	}
 
+	void setupUnitSpinners() {
+		ArrayList<String> unitNames = new ArrayList<>();
+
+		for (Unit unit : units) {
+			unitNames.add(unit.name);
+		}
+
+		ArrayAdapter<String> adapter = new ArrayAdapter<>(
+			this,
+			android.R.layout.simple_spinner_item,
+			unitNames
+		);
+
+		adapter.setDropDownViewResource(
+			android.R.layout.simple_spinner_dropdown_item
+		);
+
+		convert.fromUnit.setAdapter(adapter);
+		convert.toUnit.setAdapter(adapter);
+
+		convert.fromUnit.setSelection(0);
+		convert.toUnit.setSelection(1);
+
+		AdapterView.OnItemSelectedListener listener =
+			new AdapterView.OnItemSelectedListener() {
+				@Override
+				public void onItemSelected(
+					AdapterView<?> parent,
+					View view,
+					int position,
+					long id
+				) {
+					doConversion();
+					convert.res.setText(state.strResult.isEmpty() ? "0" : state.strResult);
+				}
+
+				@Override
+				public void onNothingSelected(AdapterView<?> parent) {
+				}
+			};
+
+		convert.fromUnit.setOnItemSelectedListener(listener);
+		convert.toUnit.setOnItemSelectedListener(listener);
+	}
+
 	ConvertViews buildConvertScreen() {
 		TextView input = new TextView(this);
 		input.setText("0");
@@ -276,6 +357,8 @@ public class MainActivity extends Activity {
 		result.setTextColor(theme.resDisplay.text);
 		result.setGravity(Gravity.END);
 		result.setPadding(dp(16), dp(32), dp(16), dp(16));
+		result.setTextIsSelectable(true);
+
 
 		Spinner fromUnit = new Spinner(this);
 		Spinner toUnit = new Spinner(this);
@@ -294,15 +377,6 @@ public class MainActivity extends Activity {
 		unitRow.addView(fromUnit);
 		unitRow.addView(toUnit);
 
-		Button convertButton = new Button(this);
-		convertButton.setText("Convert");
-		convertButton.setTextSize(24f);
-		convertButton.setBackgroundTintList(
-			android.content.res.ColorStateList.valueOf(theme.butOperator.col)
-		);
-		convertButton.setTextColor(theme.butOperator.text);
-		convertButton.setOnClickListener(v -> doConversion());
-
 		GridLayout pad = buildButtonGrid(
 			bkind -> handleConvertInput(bkind)
 		);
@@ -315,7 +389,6 @@ public class MainActivity extends Activity {
 		root.addView(modeToggle(() -> switchMode(Mode.CALC)));
 		root.addView(input);
 		root.addView(unitRow);
-		root.addView(convertButton);
 		root.addView(result);
 
 		View spacer = new View(this);
@@ -331,14 +404,15 @@ public class MainActivity extends Activity {
 		root.addView(pad);
 
 		return new ConvertViews(
-			root, input, result, pad, fromUnit, toUnit, convertButton
+			root, input, result, pad, fromUnit, toUnit
 		);
 	}
 
 	// TODO: replace with shift being on until anything is pressed in the shifted keyboard
-	void toggleShift(){
-		
+	void toggleShift() {
+
 	}
+
 	Button modeToggle(Runnable onClick) {
 		Button button = new Button(this);
 		button.setText("⇄");
@@ -374,42 +448,47 @@ public class MainActivity extends Activity {
 		int textColor;
 
 		boolean exhaust = switch (bkind) {
-		case Equals, Clear, Backspace, Shift ->{
-			bgColor = theme.butAction.col;
-			textColor = theme.butAction.text;
-			yield true;
-		}
-		case Num0,
-		     Num1,
-		     Num2,
-		     Num3,
-		     Num4,
-		     Num5,
-		     Num6,
-		     Num7,
-		     Num8,
-		     Num9,
-		     Pi->{
-			bgColor = theme.butNumber.col;
-			textColor = theme.butNumber.text;
-			yield true;
-		}
-		case None ->{
-			bgColor = theme.background.col;
-			textColor = theme.background.col;
-			yield true;
-		}
-		case Add,
-		     Sub,
-		     Mul,
-		     Div,
-		     Dot,
-		     LPar,
-		     Rpar ->{
-			bgColor = theme.butOperator.col;
-			textColor = theme.butOperator.text;
-			yield true;
-		}
+			case Equals,
+			     Left,
+			     Right,
+			     Clear,
+			     Backspace,
+			     Shift -> {
+				bgColor = theme.butAction.col;
+				textColor = theme.butAction.text;
+				yield true;
+			}
+			case Num0,
+			     Num1,
+			     Num2,
+			     Num3,
+			     Num4,
+			     Num5,
+			     Num6,
+			     Num7,
+			     Num8,
+			     Num9,
+			     Pi -> {
+				bgColor = theme.butNumber.col;
+				textColor = theme.butNumber.text;
+				yield true;
+			}
+			case None -> {
+				bgColor = theme.background.col;
+				textColor = theme.background.col;
+				yield true;
+			}
+			case Add,
+			     Sub,
+			     Mul,
+			     Div,
+			     Dot,
+			     LPar,
+			     Rpar -> {
+				bgColor = theme.butOperator.col;
+				textColor = theme.butOperator.text;
+				yield true;
+			}
 		};
 
 		Button button = new Button(this);
@@ -450,56 +529,65 @@ public class MainActivity extends Activity {
 					? "0"
 					: tokensToString(state.tokens)
 			);
+		} else {
+			updateCalcDisplays();
 		}
 	}
 
 	void handleCalcInput(Core.ButtonKind bkind) {
-		state.allowFallback = true;
 		boolean wasShifted = state.shifted;
 		boolean exhaust = switch (bkind) {
-		case Clear ->{
-			state.tokens.clear();
-			yield true;
-		}
-		case Equals ->{
-			state.allowFallback = false;
-			yield true;
-		}
-		case Backspace ->{
-			if (!state.tokens.isEmpty()) {
-				state.tokens.remove(state.tokens.size() - 1);
+			case Clear -> {
+				state.tokens.clear();
+				yield true;
 			}
-			yield true;
-		}
-		case Shift ->{
-			state.shifted = true;
-			calc.root.removeView(calc.pad);
-			calc.pad = buildButtonGrid(key -> handleCalcInput(key));
-			calc.root.addView(calc.pad);
-			yield true;
-		}
-		case None,
-		     Num0,
-		     Num1,
-		     Num2,
-		     Num3,
-		     Num4,
-		     Num5,
-		     Num6,
-		     Num7,
-		     Num8,
-		     Num9,
-		     Add,
-		     Sub,
-		     Mul,
-		     Div,
-		     Dot,
-		     LPar,
-		     Pi,
-		     Rpar ->{
+			case Equals -> {
+				yield true;
+			}
+			case Left -> {
+				// TODO:
+				yield true;
+			}
+			case Right -> {
+				// TODO:
+				yield true;
+			}
+			case Backspace -> {
+				// TODO: update along with Left Right
+				if (!state.tokens.isEmpty()) {
+					state.tokens.remove(state.tokens.size() - 1);
+				}
+				yield true;
+			}
+			case Shift -> {
+				state.shifted = true;
+				calc.root.removeView(calc.pad);
+				calc.pad = buildButtonGrid(key -> handleCalcInput(key));
+				calc.root.addView(calc.pad);
+				yield true;
+			}
+			case None,
+			     Num0,
+			     Num1,
+			     Num2,
+			     Num3,
+			     Num4,
+			     Num5,
+			     Num6,
+			     Num7,
+			     Num8,
+			     Num9,
+			     Add,
+			     Sub,
+			     Mul,
+			     Div,
+			     Dot,
+			     LPar,
+			     Pi,
+			     Rpar -> {
 				state.tokens.add(bkind);
 				yield true;
-		}
+			}
 		};
 		calculate();
 		calc.inp.setText(tokensToString(state.tokens));
@@ -515,58 +603,97 @@ public class MainActivity extends Activity {
 	}
 
 	void handleConvertInput(Core.ButtonKind bkind) {
-		String current = convert.inp.getText().toString();
-
 		boolean wasShifted = state.shifted;
-		boolean exhaust = switch (bkind) {
-		case Clear ->{
-			convert.inp.setText("0");
-			yield true;
-		}
-		case Backspace ->{
-			String shortened = current.isEmpty()
-				? "0"
-				: current.substring(0, current.length() - 1);
 
-			convert.inp.setText(
-				shortened.isEmpty() ? "0" : shortened
-			);
-			yield true;
+		switch (bkind) {
+		case Clear -> {
+			state.tokens.clear();
 		}
-		case Dot ->{
-			if (!current.contains(".")) {
-				convert.inp.setText(current + ".");
+
+		case Backspace -> {
+			if (!state.tokens.isEmpty()) {
+				state.tokens.remove(state.tokens.size() - 1);
 			}
-			yield true;
 		}
-		case Shift ->{
+
+		case Shift -> {
 			state.shifted = true;
 			convert.root.removeView(convert.pad);
-			convert.pad = buildButtonGrid(key -> handleConvertInput(key));
+			convert.pad = buildButtonGrid(
+				key -> handleConvertInput(key)
+			);
 			convert.root.addView(convert.pad);
-			yield true;
 		}
-		case Pi, None, Num0, Num1, Num2, Num3, Num4, Num5, Num6, Num7, Num8, Num9, Add, Sub, Mul, Div, Equals, LPar, Rpar->{
-			if (bkind.ordinal() >= Core.ButtonKind.Num0.ordinal() && bkind.ordinal() <= Core.ButtonKind.Num9.ordinal()) {
-				String digit = buttonStr(bkind);
 
-				convert.inp.setText(
-					current.equals("0") ? digit : current + digit
-				);
-			}
-			yield true;
+		case Num0, Num1, Num2, Num3, Num4,
+		     Num5, Num6, Num7, Num8, Num9,
+		     Dot -> {
+			state.tokens.add(bkind);
 		}
-		};
-		if (wasShifted){
+
+		default -> {
+		}
+		}
+
+		convert.inp.setText(tokensToString(state.tokens));
+		doConversion();
+		convert.res.setText(state.strResult.isEmpty() ? "0" : state.strResult);
+
+		if (wasShifted) {
 			state.shifted = false;
 			convert.root.removeView(convert.pad);
-			convert.pad = buildButtonGrid(key -> handleConvertInput(key));
+			convert.pad = buildButtonGrid(
+				key -> handleConvertInput(key)
+			);
 			convert.root.addView(convert.pad);
 		}
 	}
 
 	void doConversion() {
-		// TODO: implement conversion logic
+		if (state.tokens.isEmpty()) {
+			state.strResult = "";
+			return;
+		}
+		var p = new Parser();
+		p.tok.data = state.tokens;
+		Core.nextButton(p.tok);
+		Core.advanceToken(p);
+		try {
+			UnifiedReal result = Core.evaluate(p);
+			Core.expectToken(p, Core.TokenKind.Eof);
+			// TODO: fallback + visual notifier that it *is* a fallback
+			if (result != null) {
+				Unit from = units.get(
+					convert.fromUnit.getSelectedItemPosition()
+				);
+				var to = units.get(
+					convert.toUnit.getSelectedItemPosition()
+				);
+				if (from.base.equals(to.base)) {
+					UnifiedReal converted = result.multiply(from.factor).divide(to.factor);
+					state.strResult = converted.toStringTruncated(10);
+
+				} else {
+					state.strResult = "E: units not compatible";
+				}
+			}
+			if (p.errorCount > 0) {
+				state.strResult = p.error;
+			}
+		} catch (RuntimeException e) {
+			if (p.errorCount > 0) {
+				state.strResult = p.error;
+			} else {
+				StringBuilder sb = new StringBuilder();
+				sb.append("E: ");
+				for (var st : e.getStackTrace()) {
+					sb.append(st);
+					sb.append("\n");
+				}
+				state.strResult = sb.toString();
+			}
+		}
+		state.tpos = 0;
 	}
 
 	String tokensToString(List<Core.ButtonKind> tokens) {
@@ -581,52 +708,31 @@ public class MainActivity extends Activity {
 
 	String buttonStr(Core.ButtonKind buttonKind) {
 		String ret = switch (buttonKind) {
-		case Equals ->
-			"=";
-		case Backspace ->
-			"<-";
-		case Add ->
-			"+";
-		case Sub ->
-			"-";
-		case Mul ->
-			"*";
-		case Div ->
-			"/";
-		case Dot ->
-			".";
-		case Clear ->
-			"C";
-		case Num0 ->
-			"0";
-		case Num1 ->
-			"1";
-		case Num2 ->
-			"2";
-		case Num3 ->
-			"3";
-		case Num4 ->
-			"4";
-		case Num5 ->
-			"5";
-		case Num6 ->
-			"6";
-		case Num7 ->
-			"7";
-		case Num8 ->
-			"8";
-		case Num9 ->
-			"9";
-		case LPar ->
-			"(";
-		case Rpar ->
-			")";
-		case Shift ->
-			"S";
-		case Pi ->
-			"π";
-		case None ->
-			"unknown";
+			case Equals -> "=";
+			case Backspace -> "<-";
+			case Add -> "+";
+			case Sub -> "-";
+			case Mul -> "*";
+			case Div -> "/";
+			case Dot -> ".";
+			case Clear -> "C";
+			case Num0 -> "0";
+			case Num1 -> "1";
+			case Num2 -> "2";
+			case Num3 -> "3";
+			case Num4 -> "4";
+			case Num5 -> "5";
+			case Num6 -> "6";
+			case Num7 -> "7";
+			case Num8 -> "8";
+			case Num9 -> "9";
+			case LPar -> "(";
+			case Rpar -> ")";
+			case Shift -> "S";
+			case Pi -> "π";
+			case Left -> "<";
+			case Right -> ">";
+			case None -> "unknown";
 		};
 		return ret;
 	}
@@ -636,53 +742,6 @@ public class MainActivity extends Activity {
 		calc.res.setText(
 			state.strResult.isEmpty() ? "0" : state.strResult
 		);
-	}
-
-	void handleInput(Core.ButtonKind bkind) {
-		state.allowFallback = true;
-
-		boolean exhaust = switch (bkind) {
-		case Clear ->{
-			state.tokens.clear();
-			yield true;
-		}
-		case Equals ->{
-			state.allowFallback = false;
-			yield true;
-		}
-		case Backspace ->{
-			if (!state.tokens.isEmpty()) {
-				state.tokens.remove(state.tokens.size() - 1);
-			}
-			yield true;
-		}
-		case None -> true;// noop
-		case Num0,
-		     Num1,
-		     Num2,
-		     Num3,
-		     Num4,
-		     Num5,
-		     Num6,
-		     Num7,
-		     Num8,
-		     Num9,
-		     Add,
-		     Sub,
-		     Mul,
-		     Div,
-		     Dot,
-		     LPar,
-		     Rpar,
-		     Pi,
-		     Shift ->{
-			state.tokens.add(bkind);
-			yield true;
-		}
-		};
-
-		calculate();
-		updateCalcDisplays();
 	}
 
 	void calculate() {
@@ -696,20 +755,21 @@ public class MainActivity extends Activity {
 		Core.advanceToken(p);
 		try {
 			UnifiedReal result = Core.evaluate(p);
-			Core.expectToken(p,Core.TokenKind.Eof);
+			Core.expectToken(p, Core.TokenKind.Eof);
+			// TODO: fallback + visual notifier that it *is* a fallback
 			if (result != null) {
 				state.strResult = result.toStringTruncated(10);
 			}
-			if (p.errorCount > 0){
+			if (p.errorCount > 0) {
 				state.strResult = p.error;
 			}
 		} catch (RuntimeException e) {
-			if (p.errorCount > 0){
+			if (p.errorCount > 0) {
 				state.strResult = p.error;
 			} else {
 				StringBuilder sb = new StringBuilder();
 				sb.append("Exception: ");
-				for (var st : e.getStackTrace()){
+				for (var st : e.getStackTrace()) {
 					sb.append(st);
 					sb.append("\n");
 				}
@@ -719,7 +779,7 @@ public class MainActivity extends Activity {
 
 		state.tpos = 0;
 	}
-	
+
 
 	int dp(int px) {
 		return (int) (px * getResources().getDisplayMetrics().density);
