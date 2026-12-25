@@ -169,10 +169,10 @@ enum Mode {CALC, CONVERT}
 public class MainActivity extends Activity {
 	static Theme CWELT_THEME = new Theme(new ThemeColors(Color.parseColor("#000000"), Color.parseColor("#FEED01")), new ThemeColors(Color.parseColor("#000000"), Color.parseColor("#FEED01")), new ThemeColors(Color.parseColor("#000000"), Color.parseColor("#FEED01")), new ThemeColors(Color.parseColor("#FEED01"), Color.parseColor("#000000")), new ThemeColors(Color.parseColor("#5F5F5F"), Color.parseColor("#FEED01")), new ThemeColors(Color.parseColor("#DBDBDB"), Color.parseColor("#000000")));
 	static Core.ButtonKind[] BUTTON_LAYOUT = {
+		Core.ButtonKind.Swap,
 		Core.ButtonKind.None,
 		Core.ButtonKind.None,
-		Core.ButtonKind.Left,
-		Core.ButtonKind.Right,
+		Core.ButtonKind.None,
 		Core.ButtonKind.Shift,
 		Core.ButtonKind.Num7,
 		Core.ButtonKind.Num8,
@@ -196,10 +196,10 @@ public class MainActivity extends Activity {
 		Core.ButtonKind.Equals,
 	};
 	static Core.ButtonKind[] SHIFTED_LAYOUT = {
+		Core.ButtonKind.Swap,
 		Core.ButtonKind.None,
 		Core.ButtonKind.None,
-		Core.ButtonKind.Left,
-		Core.ButtonKind.Right,
+		Core.ButtonKind.None,
 		Core.ButtonKind.Shift,
 		Core.ButtonKind.Num9,
 		Core.ButtonKind.Num9,
@@ -243,7 +243,16 @@ public class MainActivity extends Activity {
 		state = new CalcState();
 		calc = buildCalcScreen();
 		units.add(new Unit("Meter", new BaseUnit((byte) 1, (byte) 0), UnifiedReal.ONE));
+		units.add(new Unit("Centimeter", new BaseUnit((byte) 1, (byte) 0), new UnifiedReal(CR.valueOf("0.01", Core.base))));
+		units.add(new Unit("Millimeter", new BaseUnit((byte) 1, (byte) 0), new UnifiedReal(CR.valueOf("0.001", Core.base))));
+		units.add(new Unit("Mile", new BaseUnit((byte) 1, (byte) 0), new UnifiedReal(CR.valueOf("1609.344", Core.base))));
 		units.add(new Unit("Foot", new BaseUnit((byte) 1, (byte) 0), new UnifiedReal(CR.valueOf("0.3048", Core.base))));
+		units.add(new Unit("Inch", new BaseUnit((byte) 1, (byte) 0), new UnifiedReal(CR.valueOf("0.0254", Core.base))));
+		units.add(new Unit("Meter²", new BaseUnit((byte) 2, (byte) 0), UnifiedReal.ONE));
+		units.add(new Unit("Meter³", new BaseUnit((byte) 3, (byte) 0), UnifiedReal.ONE));
+		units.add(new Unit("Liter", new BaseUnit((byte) 3, (byte) 0), new UnifiedReal(CR.valueOf("0.001", Core.base))));
+		units.add(new Unit("Milliliter", new BaseUnit((byte) 3, (byte) 0), new UnifiedReal(CR.valueOf("0.000001", Core.base))));
+		units.add(new Unit("Gallon (US)", new BaseUnit((byte) 3, (byte) 0), new UnifiedReal(CR.valueOf("0.0037854117", Core.base))));
 		convert = buildConvertScreen();
 		setupUnitSpinners();
 
@@ -261,6 +270,7 @@ public class MainActivity extends Activity {
 		input.setTextColor(theme.inDisplay.text);
 		input.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
 		input.setPadding(dp(16), dp(16), dp(16), dp(8));
+		input.setTextIsSelectable(true);
 
 		TextView result = new TextView(this);
 		result.setText("0");
@@ -350,6 +360,7 @@ public class MainActivity extends Activity {
 		input.setTextColor(theme.inDisplay.text);
 		input.setGravity(Gravity.END);
 		input.setPadding(dp(16), dp(24), dp(16), dp(8));
+		input.setTextIsSelectable(true);
 
 		TextView result = new TextView(this);
 		result.setText("0");
@@ -453,6 +464,7 @@ public class MainActivity extends Activity {
 			     Right,
 			     Clear,
 			     Backspace,
+			     Swap,
 			     Shift -> {
 				bgColor = theme.butAction.col;
 				textColor = theme.butAction.text;
@@ -539,6 +551,10 @@ public class MainActivity extends Activity {
 		boolean exhaust = switch (bkind) {
 			case Clear -> {
 				state.tokens.clear();
+				yield true;
+			}
+			case Swap ->{
+				// TODO:
 				yield true;
 			}
 			case Equals -> {
@@ -730,6 +746,7 @@ public class MainActivity extends Activity {
 			case Rpar -> ")";
 			case Shift -> "S";
 			case Pi -> "π";
+			case Swap -> "↕";
 			case Left -> "<";
 			case Right -> ">";
 			case None -> "unknown";

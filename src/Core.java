@@ -35,6 +35,7 @@ public class Core{
 		     Clear,
 		     Left,
 		     Right,
+		     Swap,
 		     Shift -> {
 			tok.kind = TokenKind.Invalid;
 			yield true;
@@ -319,6 +320,7 @@ loop:		while (true) {
 		Pi,
 		Left,
 		Right,
+		Swap,
 	}
 
 	public enum TokenKind{
