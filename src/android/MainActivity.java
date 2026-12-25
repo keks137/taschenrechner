@@ -2,6 +2,15 @@ package bubble.keks.taschenrechner;
 
 import android.app.Activity;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.drawable.shapes.Shape;
+import android.graphics.drawable.ShapeDrawable;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -308,29 +317,116 @@ public class MainActivity extends Activity {
 		return new CalcViews(root, input, result, pad);
 	}
 
+
+	android.graphics.drawable.Drawable createSpinnerBackground() {
+		android.graphics.drawable.GradientDrawable bg =
+			new android.graphics.drawable.GradientDrawable();
+		bg.setColor(theme.butAction.col);
+		Drawable arrow = new Drawable() {
+			@Override
+			public void draw(Canvas canvas) {
+				Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+				paint.setColor(theme.butAction.text);
+				paint.setStyle(Paint.Style.FILL);
+
+				Rect bounds = getBounds();
+				Path path = new Path();
+
+				path.moveTo(bounds.left, bounds.top);
+				path.lineTo(bounds.right, bounds.top);
+				path.lineTo(bounds.centerX(), bounds.bottom);
+				path.close();
+
+				canvas.drawPath(path, paint);
+			}
+			@Override
+			public void setAlpha(int alpha) {
+			}
+			@Override
+			public void setColorFilter(ColorFilter colorFilter) {
+			}
+			@Override
+			@SuppressWarnings("deprecation")
+			public int getOpacity() {
+				return PixelFormat.TRANSLUCENT;
+			}
+		};
+		android.graphics.drawable.LayerDrawable layer =
+			new android.graphics.drawable.LayerDrawable(
+				new Drawable[]{bg, arrow}
+			);
+		int arrowSize = dp(10);
+		layer.setLayerSize(1, arrowSize, dp(6));
+		layer.setLayerGravity(
+			1,
+			Gravity.RIGHT | Gravity.CENTER_VERTICAL
+		);
+		layer.setLayerInset(
+			1,
+			0,
+			0,
+			dp(14),
+			0
+		);
+		return layer;
+	}
+
 	void setupUnitSpinners() {
 		ArrayList<String> unitNames = new ArrayList<>();
-
 		for (Unit unit : units) {
 			unitNames.add(unit.name);
 		}
-
-		ArrayAdapter<String> adapter = new ArrayAdapter<>(
+		ArrayAdapter<String> adapter = new ArrayAdapter<String>(
 			this,
 			android.R.layout.simple_spinner_item,
 			unitNames
-		);
+		) {
+			@Override
+			public View getView(
+				int position,
+				View convertView,
+				ViewGroup parent
+			) {
+				TextView view = (TextView) super.getView(
+					position,
+					convertView,
+					parent
+				);
+				view.setTextColor(theme.butAction.text);
+				view.setTextSize(18f);
+				return view;
+			}
 
+			@Override
+			public View getDropDownView(
+				int position,
+				View convertView,
+				ViewGroup parent
+			) {
+				TextView view = (TextView) super.getDropDownView(
+					position,
+					convertView,
+					parent
+				);
+				view.setTextColor(theme.butAction.text);
+				view.setTextSize(18f);
+				view.setPadding(
+					dp(16),
+					dp(12),
+					dp(16),
+					dp(12)
+				);
+				view.setBackgroundColor(theme.butAction.col);
+				return view;
+			}
+		};
 		adapter.setDropDownViewResource(
 			android.R.layout.simple_spinner_dropdown_item
 		);
-
 		convert.fromUnit.setAdapter(adapter);
 		convert.toUnit.setAdapter(adapter);
-
 		convert.fromUnit.setSelection(0);
 		convert.toUnit.setSelection(1);
-
 		AdapterView.OnItemSelectedListener listener =
 			new AdapterView.OnItemSelectedListener() {
 				@Override
@@ -343,12 +439,10 @@ public class MainActivity extends Activity {
 					doConversion();
 					convert.res.setText(state.strResult.isEmpty() ? "0" : state.strResult);
 				}
-
 				@Override
 				public void onNothingSelected(AdapterView<?> parent) {
 				}
 			};
-
 		convert.fromUnit.setOnItemSelectedListener(listener);
 		convert.toUnit.setOnItemSelectedListener(listener);
 	}
@@ -373,30 +467,40 @@ public class MainActivity extends Activity {
 
 		Spinner fromUnit = new Spinner(this);
 		Spinner toUnit = new Spinner(this);
+		fromUnit.setBackground(createSpinnerBackground());
+		toUnit.setBackground(createSpinnerBackground());
+		fromUnit.setPadding(
+			dp(12),
+			0,
+			dp(32),
+			0
+		);
+		toUnit.setPadding(
+			dp(12),
+			0,
+			dp(32),
+			0
+		);
 
 		LinearLayout unitRow = new LinearLayout(this);
 		unitRow.setOrientation(LinearLayout.HORIZONTAL);
 		unitRow.setWeightSum(2f);
-
-		fromUnit.setLayoutParams(
-			new LinearLayout.LayoutParams(0, dp(48), 1f)
-		);
-		toUnit.setLayoutParams(
-			new LinearLayout.LayoutParams(0, dp(48), 1f)
-		);
-
+		LinearLayout.LayoutParams fromParams = new LinearLayout.LayoutParams(0, dp(48), 1f);
+		LinearLayout.LayoutParams toParams = new LinearLayout.LayoutParams(0, dp(48), 1f);
+		fromParams.rightMargin = dp(6);
+		toParams.leftMargin = dp(6);
+		fromUnit.setLayoutParams(fromParams);
+		toUnit.setLayoutParams(toParams);
 		unitRow.addView(fromUnit);
 		unitRow.addView(toUnit);
 
 		GridLayout pad = buildButtonGrid(
 			bkind -> handleConvertInput(bkind)
 		);
-
 		LinearLayout root = new LinearLayout(this);
 		root.setOrientation(LinearLayout.VERTICAL);
 		root.setBackgroundColor(theme.background.col);
 		root.setPadding(dp(16), dp(16), dp(16), dp(16));
-
 		root.addView(modeToggle(() -> switchMode(Mode.CALC)));
 		root.addView(input);
 		root.addView(unitRow);
@@ -410,7 +514,6 @@ public class MainActivity extends Activity {
 				1f
 			)
 		);
-
 		root.addView(spacer);
 		root.addView(pad);
 
@@ -553,7 +656,7 @@ public class MainActivity extends Activity {
 				state.tokens.clear();
 				yield true;
 			}
-			case Swap ->{
+			case Swap -> {
 				// TODO:
 				yield true;
 			}
