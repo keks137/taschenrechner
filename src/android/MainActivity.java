@@ -55,10 +55,12 @@ class BaseUnit {
 	//these are all the exponents, so a meter would be meter = 1 and everything else = 0 and meters/second would be meters = 1 and seconds = -1
 	byte meters;
 	byte seconds;
+	byte kelvin;
 
-	BaseUnit(byte meters, byte seconds) {
+	BaseUnit(byte meters, byte seconds, byte kelvin) {
 		this.meters = meters;
 		this.seconds = seconds;
+		this.kelvin = kelvin;
 	}
 
 	public boolean equals(BaseUnit other) {
@@ -74,11 +76,17 @@ class Unit {
 	String name;
 	BaseUnit base;
 	UnifiedReal factor;
+	UnifiedReal offset = UnifiedReal.ZERO;
 
 	Unit(String name, BaseUnit base, UnifiedReal factor) {
 		this.name = name;
 		this.base = base;
 		this.factor = factor;
+	}
+
+	Unit(String name, BaseUnit base, UnifiedReal factor, UnifiedReal offset) {
+		this(name, base, factor);
+		this.offset = offset;
 	}
 }
 
@@ -251,17 +259,22 @@ public class MainActivity extends Activity {
 
 		state = new CalcState();
 		calc = buildCalcScreen();
-		units.add(new Unit("Meter", new BaseUnit((byte) 1, (byte) 0), UnifiedReal.ONE));
-		units.add(new Unit("Centimeter", new BaseUnit((byte) 1, (byte) 0), new UnifiedReal(CR.valueOf("0.01", Core.base))));
-		units.add(new Unit("Millimeter", new BaseUnit((byte) 1, (byte) 0), new UnifiedReal(CR.valueOf("0.001", Core.base))));
-		units.add(new Unit("Mile", new BaseUnit((byte) 1, (byte) 0), new UnifiedReal(CR.valueOf("1609.344", Core.base))));
-		units.add(new Unit("Foot", new BaseUnit((byte) 1, (byte) 0), new UnifiedReal(CR.valueOf("0.3048", Core.base))));
-		units.add(new Unit("Inch", new BaseUnit((byte) 1, (byte) 0), new UnifiedReal(CR.valueOf("0.0254", Core.base))));
-		units.add(new Unit("Meter²", new BaseUnit((byte) 2, (byte) 0), UnifiedReal.ONE));
-		units.add(new Unit("Meter³", new BaseUnit((byte) 3, (byte) 0), UnifiedReal.ONE));
-		units.add(new Unit("Liter", new BaseUnit((byte) 3, (byte) 0), new UnifiedReal(CR.valueOf("0.001", Core.base))));
-		units.add(new Unit("Milliliter", new BaseUnit((byte) 3, (byte) 0), new UnifiedReal(CR.valueOf("0.000001", Core.base))));
-		units.add(new Unit("Gallon (US)", new BaseUnit((byte) 3, (byte) 0), new UnifiedReal(CR.valueOf("0.0037854117", Core.base))));
+		units.add(new Unit("Meter", new BaseUnit((byte) 1, (byte) 0, (byte) 0), UnifiedReal.ONE));
+		units.add(new Unit("Centimeter", new BaseUnit((byte) 1, (byte) 0, (byte) 0), new UnifiedReal(CR.valueOf("0.01", Core.base))));
+		units.add(new Unit("Millimeter", new BaseUnit((byte) 1, (byte) 0, (byte) 0), new UnifiedReal(CR.valueOf("0.001", Core.base))));
+		units.add(new Unit("Mile", new BaseUnit((byte) 1, (byte) 0, (byte) 0), new UnifiedReal(CR.valueOf("1609.344", Core.base))));
+		units.add(new Unit("Foot", new BaseUnit((byte) 1, (byte) 0, (byte) 0), new UnifiedReal(CR.valueOf("0.3048", Core.base))));
+		units.add(new Unit("Inch", new BaseUnit((byte) 1, (byte) 0, (byte) 0), new UnifiedReal(CR.valueOf("0.0254", Core.base))));
+		units.add(new Unit("Meter²", new BaseUnit((byte) 2, (byte) 0, (byte) 0), UnifiedReal.ONE));
+		units.add(new Unit("Meter³", new BaseUnit((byte) 3, (byte) 0, (byte) 0), UnifiedReal.ONE));
+		units.add(new Unit("Liter", new BaseUnit((byte) 3, (byte) 0, (byte) 0), new UnifiedReal(CR.valueOf("0.001", Core.base))));
+		units.add(new Unit("Milliliter", new BaseUnit((byte) 3, (byte) 0, (byte) 0), new UnifiedReal(CR.valueOf("0.000001", Core.base))));
+		units.add(new Unit("Gallon (US)", new BaseUnit((byte) 3, (byte) 0, (byte) 0), new UnifiedReal(CR.valueOf("0.0037854117", Core.base))));
+		units.add(new Unit("Kelvin", new BaseUnit((byte) 0, (byte) 0, (byte) 1), UnifiedReal.ONE));
+		units.add(new Unit("Celsius", new BaseUnit((byte) 0, (byte) 0, (byte) 1), UnifiedReal.ONE, new UnifiedReal(CR.valueOf("273.15", Core.base))));
+		var fahrenheitFactor = new UnifiedReal(CR.valueOf(5)).divide(new UnifiedReal(CR.valueOf(9)));
+		units.add(new Unit("Fahrenheit", new BaseUnit((byte) 0, (byte) 0, (byte) 1), fahrenheitFactor, fahrenheitFactor.multiply(new UnifiedReal(CR.valueOf("459.67", Core.base))))); // 5/9(x + 459.67)
+
 		convert = buildConvertScreen();
 		setupUnitSpinners();
 
@@ -339,12 +352,15 @@ public class MainActivity extends Activity {
 
 				canvas.drawPath(path, paint);
 			}
+
 			@Override
 			public void setAlpha(int alpha) {
 			}
+
 			@Override
 			public void setColorFilter(ColorFilter colorFilter) {
 			}
+
 			@Override
 			@SuppressWarnings("deprecation")
 			public int getOpacity() {
@@ -439,6 +455,7 @@ public class MainActivity extends Activity {
 					doConversion();
 					convert.res.setText(state.strResult.isEmpty() ? "0" : state.strResult);
 				}
+
 				@Override
 				public void onNothingSelected(AdapterView<?> parent) {
 				}
@@ -563,8 +580,6 @@ public class MainActivity extends Activity {
 
 		boolean exhaust = switch (bkind) {
 			case Equals,
-			     Left,
-			     Right,
 			     Clear,
 			     Backspace,
 			     Swap,
@@ -644,8 +659,12 @@ public class MainActivity extends Activity {
 					? "0"
 					: tokensToString(state.tokens)
 			);
+			doConversion();
+			convert.res.setText(state.strResult.isEmpty() ? "0" : state.strResult);
 		} else {
-			updateCalcDisplays();
+			calc.inp.setText(tokensToString(state.tokens));
+			calculate();
+			calc.res.setText(state.strResult.isEmpty() ? "0" : state.strResult);
 		}
 	}
 
@@ -661,14 +680,6 @@ public class MainActivity extends Activity {
 				yield true;
 			}
 			case Equals -> {
-				yield true;
-			}
-			case Left -> {
-				// TODO:
-				yield true;
-			}
-			case Right -> {
-				// TODO:
 				yield true;
 			}
 			case Backspace -> {
@@ -724,35 +735,56 @@ public class MainActivity extends Activity {
 	void handleConvertInput(Core.ButtonKind bkind) {
 		boolean wasShifted = state.shifted;
 
-		switch (bkind) {
-		case Clear -> {
-			state.tokens.clear();
-		}
-
-		case Backspace -> {
-			if (!state.tokens.isEmpty()) {
-				state.tokens.remove(state.tokens.size() - 1);
+		boolean exhaust = switch (bkind) {
+			case Clear -> {
+				state.tokens.clear();
+				yield true;
 			}
-		}
-
-		case Shift -> {
-			state.shifted = true;
-			convert.root.removeView(convert.pad);
-			convert.pad = buildButtonGrid(
-				key -> handleConvertInput(key)
-			);
-			convert.root.addView(convert.pad);
-		}
-
-		case Num0, Num1, Num2, Num3, Num4,
-		     Num5, Num6, Num7, Num8, Num9,
-		     Dot -> {
-			state.tokens.add(bkind);
-		}
-
-		default -> {
-		}
-		}
+			case Swap -> {
+				// TODO:
+				yield true;
+			}
+			case Equals -> {
+				yield true;
+			}
+			case Backspace -> {
+				if (!state.tokens.isEmpty()) {
+					state.tokens.remove(state.tokens.size() - 1);
+				}
+				yield true;
+			}
+			case Shift -> {
+				state.shifted = true;
+				convert.root.removeView(convert.pad);
+				convert.pad = buildButtonGrid(
+					key -> handleConvertInput(key)
+				);
+				convert.root.addView(convert.pad);
+				yield true;
+			}
+			case None,
+			     Num0,
+			     Num1,
+			     Num2,
+			     Num3,
+			     Num4,
+			     Num5,
+			     Num6,
+			     Num7,
+			     Num8,
+			     Num9,
+			     Add,
+			     Sub,
+			     Mul,
+			     Div,
+			     Dot,
+			     LPar,
+			     Pi,
+			     Rpar -> {
+				state.tokens.add(bkind);
+				yield true;
+			}
+		};
 
 		convert.inp.setText(tokensToString(state.tokens));
 		doConversion();
@@ -789,9 +821,8 @@ public class MainActivity extends Activity {
 					convert.toUnit.getSelectedItemPosition()
 				);
 				if (from.base.equals(to.base)) {
-					UnifiedReal converted = result.multiply(from.factor).divide(to.factor);
+					UnifiedReal converted = result.multiply(from.factor).add(from.offset).subtract(to.offset).divide(to.factor);
 					state.strResult = converted.toStringTruncated(10);
-
 				} else {
 					state.strResult = "E: units not compatible";
 				}
@@ -850,19 +881,11 @@ public class MainActivity extends Activity {
 			case Shift -> "S";
 			case Pi -> "π";
 			case Swap -> "↕";
-			case Left -> "<";
-			case Right -> ">";
 			case None -> "unknown";
 		};
 		return ret;
 	}
 
-	void updateCalcDisplays() {
-		calc.inp.setText(tokensToString(state.tokens));
-		calc.res.setText(
-			state.strResult.isEmpty() ? "0" : state.strResult
-		);
-	}
 
 	void calculate() {
 		if (state.tokens.isEmpty()) {
@@ -888,7 +911,7 @@ public class MainActivity extends Activity {
 				state.strResult = p.error;
 			} else {
 				StringBuilder sb = new StringBuilder();
-				sb.append("Exception: ");
+				sb.append("E: ");
 				for (var st : e.getStackTrace()) {
 					sb.append(st);
 					sb.append("\n");

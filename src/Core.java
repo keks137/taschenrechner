@@ -33,8 +33,6 @@ public class Core{
 		case Backspace,
 		     Equals,
 		     Clear,
-		     Left,
-		     Right,
 		     Swap,
 		     Shift -> {
 			tok.kind = TokenKind.Invalid;
@@ -318,8 +316,6 @@ loop:		while (true) {
 		Rpar,
 		Shift,
 		Pi,
-		Left,
-		Right,
 		Swap,
 	}
 
